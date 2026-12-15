@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "starting_coins": 100,
+  "lives": {
+    "max": 5,
+    "regen_seconds": 1800
+  },
+  "rewards": {
+    "win_base": 20,
+    "difficulty_bonus": 30,
+    "first_win_bonus": 30
+  },
+  "events": [],
+  "coin_shop": {
+    "life_refill": {
+      "price": 400,
+      "contents": {
+        "lives": "refill"
+      }
+    },
+    "bomb": {
+      "price": 150,
+      "contents": {
+        "boosters": {
+          "bomb": 1
+        }
+      }
+    },
+    "rocket": {
+      "price": 150,
+      "contents": {
+        "boosters": {
+          "rocket": 1
+        }
+      }
+    },
+    "special": {
+      "price": 250,
+      "contents": {
+        "boosters": {
+          "special": 1
+        }
+      }
+    },
+    "gadget_hammer": {
+      "price": 3000,
+      "contents": {
+        "gadgets": {
+          "hammer": 1
+        }
+      }
+    }
+  },
+  "extra_moves": {
+    "price": 900,
+    "moves": 5
+  },
+  "daily": [
+    {
+      "coins": 30
+    },
+    {
+      "coins": 40
+    },
+    {
+      "boosters": {
+        "rocket": 1
+      }
+    },
+    {
+      "coins": 60
+    },
+    {
+      "boosters": {
+        "bomb": 1
+      }
+    },
+    {
+      "coins": 80
+    },
+    {
+      "coins": 150,
+      "boosters": {
+        "special": 1
+      }
+    }
+  ],
+  "season": {
+    "id": "season_1",
+    "product_id": "season_pass_s1",
+    "xp_per_win": 10,
+    "xp_per_tier": 50,
+    "tiers": [
+      {
+        "free": {
+          "coins": 20
+        },
+        "premium": {
+          "coins": 120
+        }
+      },
+      {
+        "free": {
+          "coins": 40
+        },
+        "premium": {
+          "coins": 140
+        }
+      },
+      {
+        "free": {
+          "coins": 60
+        },
+        "premium": {
+          "coins": 160,
+          "boosters": {
+            "bomb": 1
+          }
+        }
+      },
+      {
+        "free": {
+          "coins": 80
+        },
+        "premium": {
+          "coins": 180
+        }
+      },
+      {
+        "free": {
+          "coins": 100
+        },
+        "premium": {
+          "coins": 200
+        }
+      },
+      {
+        "free": {
+          "coins": 120
+        },
+        "premium": {
+          "coins": 220,
+          "boosters": {
+            "bomb": 1
+          }
+        }
+      },
+      {
+        "free": {
+          "coins": 140
+        },
+        "premium": {
+          "coins": 240
+        }
+      },
+      {
+        "free": {
+          "coins": 160
+        },
+        "premium": {
+          "coins": 260
+        }
+      },
+      {
+        "free": {
+          "coins": 180
+        },
+        "premium": {
+          "coins": 280,
+          "boosters": {
+            "bomb": 1
+          }
+        }
+      },
+      {
+        "free": {
+          "coins": 200
+        },
+        "premium": {
+          "coins": 300,
+          "gadgets": {
+            "move": 1
+          }
+        }
+      }
+    ]
+  },
+  "offers": {
+    "enabled": true,
+    "cooldown_seconds": 86400,
+    "min_level": 10,
+    "ids": [
+      "starter_pack"
+    ]
+  }
+}

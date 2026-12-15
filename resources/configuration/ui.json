@@ -1,0 +1,33 @@
+{
+  "environments": {
+    "burrow": {
+      "name": "Tana accogliente",
+      "top": "#ffe9b8",
+      "bottom": "#ffc27a"
+    },
+    "sunny_garden": {
+      "name": "Giardino soleggiato",
+      "top": "#d9f5c3",
+      "bottom": "#8fd694"
+    },
+    "cozy_attic": {
+      "name": "Soffitta",
+      "top": "#e8d9f5",
+      "bottom": "#b9a2d6"
+    }
+  },
+  "characters": {
+    "hamster_default": {
+      "name": "Criceto classico",
+      "face": "#fff1d6"
+    },
+    "hamster_explorer": {
+      "name": "Esploratore",
+      "face": "#ffd9a0"
+    },
+    "hamster_chef": {
+      "name": "Cuoco",
+      "face": "#f3e6ff"
+    }
+  }
+}

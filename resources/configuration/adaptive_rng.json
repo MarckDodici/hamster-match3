@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "mode_default": "adaptive",
+  "assist_max": 0.25,
+  "assist_step_up": 0.03,
+  "assist_step_down": 0.06,
+  "weights": {"recent": 0.6, "historical": 0.4},
+  "prior_attempts": 10,
+  "recent_alpha": 0.3,
+  "target_win_rate": [0.8, 0.35],
+  "components": {"deficit": 0.30, "streak": 0.15, "attempts": 0.15, "moves": 0.10, "completion": 0.20, "boosters": 0.10},
+  "expert_factor": 0.25,
+  "win_streak_reset": 2,
+  "avoid_match_prob": 0.7,
+  "goal_boost": 4.0,
+  "cluster_boost": 2.0,
+  "forbidden_inputs": ["spending", "purchases", "balance", "commercial_behavior"]
+}

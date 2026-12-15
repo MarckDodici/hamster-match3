@@ -1,0 +1,12 @@
+# Changelog
+- FASE 0: struttura cartelle, config iniziali, documentazione.
+- FASE 1: motore base (griglia, match, gravita', refill, cascate, obiettivi colore, vittoria/sconfitta) e test. Non ancora eseguiti.
+- FASE 2: griglie irregolari (BoardLayout, shapes.json), gravita' per segmenti, ShuffleManager integrato nell'engine. Test non eseguiti.
+- FASE 3: power-up, criceti speciali/dorati, combo, catene, scambi speciali. Test non eseguiti.
+- FASE 4: generatore deterministico di livelli, seed separati, difficolta' da config. Test non eseguiti.
+- FASE 5: Adaptive RNG + ostacoli (cassa, cassa colorata, gabbia, tappeto) con obiettivi e generazione livelli. Test non eseguiti.
+- FASE 6: SimulationEngine, LevelValidator, batch_runner. Nessuna simulazione eseguita.
+- FASE 7: ricompense, progressione, gadget, profilo, salvataggio (JSON provvisorio), LevelSession. Test non eseguiti.
+- FASE 8: economia (monete, vite, giornaliere, pass, offerte), acquisti con provider MOCK e registro transazioni. Test non eseguiti.
+- FASE 9: UI completa (13 schermate), BoardView animata, grafica procedurale provvisoria, audio sintetizzato, strumenti dev. Mai eseguita.
+- FASE 10: preset Android, icona, SqliteSaveBackend + factory, README/TODO aggiornati. Nulla verificato.

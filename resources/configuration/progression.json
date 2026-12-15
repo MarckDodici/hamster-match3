@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "unlocks": [
+    {"at_level": 10, "type": "character", "id": "hamster_explorer"},
+    {"at_level": 25, "type": "environment", "id": "sunny_garden"},
+    {"at_level": 50, "type": "decoration", "id": "golden_wheel"},
+    {"at_level": 100, "type": "character", "id": "hamster_chef"},
+    {"at_level": 200, "type": "environment", "id": "cozy_attic"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "bands": [
+    {"from": 1, "to": 100, "tier": "intro"},
+    {"from": 101, "to": 500, "tier": "easy_mid"},
+    {"from": 501, "to": 1000, "tier": "mid"},
+    {"from": 1001, "to": 2000, "tier": "mid_hard"},
+    {"from": 2001, "to": 5000, "tier": "hard"},
+    {"from": 5001, "to": 7500, "tier": "very_hard"},
+    {"from": 7501, "to": 10000, "tier": "advanced"}
+  ],
+  "relief_every_n_levels": 10,
+  "beyond_last_band": "repeat_last_tier_with_seed_variation"
+}
