@@ -84,6 +84,7 @@ func run(t: TestHelper) -> void:
 	t.check(SaveManager.migrate({"version": 99}).is_empty(), "versione futura rifiutata")
 	var old: Dictionary = SaveManager.migrate({"wins_total": 5})
 	t.eq(old["version"], 1, "migrazione v0 -> v1")
+	sm.save_profile(prof) # il backup contiene il salvataggio precedente
 	mem.text = "{rotto"
 	t.eq(sm.load_profile().player_id, 42, "ripristino dal backup se il file e' corrotto")
 

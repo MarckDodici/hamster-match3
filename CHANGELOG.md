@@ -10,3 +10,4 @@
 - FASE 8: economia (monete, vite, giornaliere, pass, offerte), acquisti con provider MOCK e registro transazioni. Test non eseguiti.
 - FASE 9: UI completa (13 schermate), BoardView animata, grafica procedurale provvisoria, audio sintetizzato, strumenti dev. Mai eseguita.
 - FASE 10: preset Android, icona, SqliteSaveBackend + factory, README/TODO aggiornati. Nulla verificato.
+- Correzioni dopo il primo giro su GitHub Actions: test backup, ETC2/ASTC per Android, nome pacchetto, diagnostica workflow.
