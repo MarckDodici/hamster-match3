@@ -19,53 +19,70 @@ func build() -> void:
 	if engine == null:
 		go("level_map")
 		return
-	var hud := HBoxContainer.new()
+	var hud := PanelContainer.new()
+	hud.theme_type_variation = "PanelDark"
 	content.add_child(hud)
-	add_button("Menu", _pause, hud)
-	var title := add_label("Livello %d" % int(args["level_id"]), 44, true, hud)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_moves_label = add_label("", 48, true, hud)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	hud.add_child(row)
+	var pause: Button = UiKit.icon_button("pause", "", _pause, "ButtonBlue", Vector2(110, 110))
+	row.add_child(pause)
+	var mid := VBoxContainer.new()
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(mid)
+	var lv := add_label("Livello %d" % int(args["level_id"]), 34, true, mid)
+	UiKit.outline(lv, 34, Color("#ffe9b8"), Color("#3b2410"), 6)
+	_moves_label = add_label("", 58, true, mid)
+	UiKit.outline(_moves_label, 58, Color.WHITE, Color("#3b2410"), 10)
 	_goal_box = HBoxContainer.new()
-	_goal_box.add_theme_constant_override("separation", 28)
-	_goal_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_child(_goal_box)
+	_goal_box.add_theme_constant_override("separation", 20)
+	_goal_box.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(_goal_box)
+	var arc := AspectRatioContainer.new()
+	arc.ratio = (float(engine.board.cols) + 0.5) / (float(engine.board.rows) + 0.5)
+	arc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(arc)
 	board_view = BoardView.new()
-	board_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_view.custom_minimum_size = Vector2(0, 800)
-	content.add_child(board_view)
+	arc.add_child(board_view)
 	board_view.attach(engine, ctx)
 	board_view.swipe_requested.connect(_on_swipe)
 	board_view.cell_tapped.connect(_on_cell)
-	_hint = add_label("", 32)
+	_hint = add_label("", 30)
 	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
 	content.add_child(bar)
-	for g in ["hammer", "row_cleaner", "col_cleaner", "shuffle", "move"]:
-		var b: Button = add_button("", func() -> void: _on_gadget(g), bar)
+	var icons := {"hammer": "hammer", "row_cleaner": "row", "col_cleaner": "col", "shuffle": "shuffle", "move": "arrows_h"}
+	for g in icons:
+		var b: Button = UiKit.icon_button(icons[g], "", func() -> void: _on_gadget(g), "ButtonBlue", Vector2(160, 150))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 26)
+		bar.add_child(b)
 		_gadget_buttons[g] = b
 	_refresh()
 
 
 func _refresh() -> void:
-	_moves_label.text = "Mosse: %d" % engine.moves_left
+	_moves_label.text = "%d" % engine.moves_left
 	for ch in _goal_box.get_children():
 		ch.queue_free()
 	for k in engine.goals:
-		var item := HBoxContainer.new()
+		var item := VBoxContainer.new()
+		item.alignment = BoxContainer.ALIGNMENT_CENTER
+		var icon := TileView.new()
+		icon.custom_minimum_size = Vector2(76, 76)
 		if typeof(k) == TYPE_INT:
-			var icon := TileView.new()
-			icon.custom_minimum_size = Vector2(70, 70)
 			icon.set_tile(k, 0)
-			item.add_child(icon)
-			add_label("%d" % int(engine.goals[k]), 40, true, item)
 		else:
-			add_label("%s: %d" % [UiText.goal_name(k), int(engine.goals[k])], 34, true, item)
+			icon.set_obstacle(ObstacleType.from_name(k), 1, 0)
+		item.add_child(icon)
+		var done: bool = int(engine.goals[k]) <= 0
+		var l: Label = add_label("OK" if done else "%d" % int(engine.goals[k]), 34, true, item)
+		UiKit.outline(l, 34, Color("#8cf59a") if done else Color.WHITE, Color("#3b2410"), 6)
 		_goal_box.add_child(item)
 	for g in _gadget_buttons:
 		var n: int = ctx.gadgets.count(ctx.profile, g)
-		_gadget_buttons[g].text = "%s\nx%d" % [UiText.GADGET_NAMES[g], n]
-		_gadget_buttons[g].disabled = n <= 0
+		_gadget_buttons[g].get_meta("label").text = "x%d" % n
+		UiKit.set_enabled(_gadget_buttons[g], n > 0)
 
 
 func _on_swipe(a: Vector2i, b: Vector2i) -> void:

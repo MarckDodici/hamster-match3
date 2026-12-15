@@ -58,21 +58,32 @@ func _poly(points: Array, col: Color, outline: Color = Color(0.25, 0.15, 0.1, 0.
 	draw_polyline(pts, outline, 2.0, true)
 
 
+func _ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a: float = float(i) * TAU / 20.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(pts, col)
+
+
 func _draw_tile(s: float, c: Vector2) -> void:
 	var r: float = s * 0.42
 	var any: bool = color_idx < 0
 	var base: Color = Color("#f4f0ff") if any else PALETTE[color_idx % PALETTE.size()]
 	if special == SpecialType.GOLDEN:
 		base = Color("#ffcc33")
-	draw_circle(c + Vector2(0, r * 0.14), r, Color(0, 0, 0, 0.22))
-	for i in 8:
-		var t: float = float(i) / 7.0
-		draw_circle(c + Vector2(-0.05, -0.07) * r * float(i), r * (1.0 - 0.1 * float(i)), base.darkened(0.28).lerp(base.lightened(0.4), t))
-	draw_arc(c, r, 0.0, TAU, 40, base.darkened(0.45), 3.0, true)
-	draw_circle(c + Vector2(-0.4, -0.5) * r, r * 0.17, Color(1, 1, 1, 0.55))
+	# ombra a terra (ellisse appiattita) e corpo a strati con luce dall'alto a sinistra
+	_ellipse(c + Vector2(0, r * 0.92), r * 0.86, r * 0.2, Color(0, 0, 0, 0.26))
+	for i in 10:
+		var t: float = float(i) / 9.0
+		draw_circle(c + Vector2(-0.045, -0.06) * r * float(i), r * (1.0 - 0.085 * float(i)), base.darkened(0.34).lerp(base.lightened(0.45), t))
+	draw_arc(c, r, 0.0, TAU, 44, base.darkened(0.5), 3.5, true)
+	draw_arc(c, r * 0.9, PI * 1.05, PI * 1.6, 18, Color(1, 1, 1, 0.38), r * 0.1, true)
+	draw_arc(c, r * 0.92, PI * 0.1, PI * 0.5, 12, base.darkened(0.3), r * 0.08, true)
+	_ellipse(c + Vector2(-0.38, -0.52) * r, r * 0.22, r * 0.12, Color(1, 1, 1, 0.7))
 	if any:
 		for i in 6:
-			draw_arc(c, r * 0.9, float(i) * TAU / 6.0, float(i + 1) * TAU / 6.0, 8, PALETTE[i], 7.0, true)
+			draw_arc(c, r * 0.92, float(i) * TAU / 6.0, float(i + 1) * TAU / 6.0, 8, PALETTE[i], 7.0, true)
 	_draw_face(c, r, base)
 	_draw_special(c, r)
 
@@ -80,16 +91,21 @@ func _draw_tile(s: float, c: Vector2) -> void:
 func _draw_face(c: Vector2, r: float, base: Color) -> void:
 	var ear: Color = base.lightened(0.15)
 	for sx in [-1.0, 1.0]:
-		draw_circle(c + Vector2(sx * 0.5, -0.6) * r, r * 0.27, ear.darkened(0.3))
-		draw_circle(c + Vector2(sx * 0.5, -0.6) * r, r * 0.2, Color("#ffb3c1"))
-	draw_circle(c + Vector2(0, 0.08) * r, r * 0.66, face_color)
+		draw_circle(c + Vector2(sx * 0.5, -0.62) * r, r * 0.28, ear.darkened(0.35))
+		draw_circle(c + Vector2(sx * 0.5, -0.62) * r, r * 0.21, Color("#ffb3c1"))
+	draw_circle(c + Vector2(0, 0.1) * r, r * 0.67, face_color.darkened(0.12))
+	draw_circle(c + Vector2(0, 0.07) * r, r * 0.64, face_color)
 	for sx in [-1.0, 1.0]:
-		draw_circle(c + Vector2(sx * 0.42, 0.28) * r, r * 0.16, Color(1, 0.55, 0.6, 0.55))
-		draw_circle(c + Vector2(sx * 0.24, -0.02) * r, r * 0.095, Color("#2b1b12"))
-		draw_circle(c + Vector2(sx * 0.24 - 0.03, -0.05) * r, r * 0.035, Color.WHITE)
-	draw_circle(c + Vector2(0, 0.14) * r, r * 0.07, Color("#d96a7a"))
+		draw_circle(c + Vector2(sx * 0.43, 0.3) * r, r * 0.17, Color(1, 0.55, 0.6, 0.6))
+		draw_circle(c + Vector2(sx * 0.25, -0.04) * r, r * 0.115, Color("#2b1b12"))
+		draw_circle(c + Vector2(sx * 0.25 - 0.04, -0.08) * r, r * 0.045, Color.WHITE)
+		draw_circle(c + Vector2(sx * 0.25 + 0.03, 0.0) * r, r * 0.02, Color(1, 1, 1, 0.8))
+		draw_line(c + Vector2(sx * 0.4, 0.22) * r, c + Vector2(sx * 0.78, 0.16) * r, Color(0.45, 0.3, 0.2, 0.6), 1.5, true)
+		draw_line(c + Vector2(sx * 0.4, 0.3) * r, c + Vector2(sx * 0.78, 0.34) * r, Color(0.45, 0.3, 0.2, 0.6), 1.5, true)
+	draw_circle(c + Vector2(0, 0.14) * r, r * 0.075, Color("#d96a7a"))
 	draw_arc(c + Vector2(-0.07, 0.2) * r, r * 0.07, 0.2, PI - 0.2, 8, Color("#7a4a3a"), 2.0, true)
 	draw_arc(c + Vector2(0.07, 0.2) * r, r * 0.07, 0.2, PI - 0.2, 8, Color("#7a4a3a"), 2.0, true)
+	draw_rect(Rect2(c + Vector2(-0.06, 0.26) * r, Vector2(0.12, 0.1) * r), Color.WHITE)
 
 
 func _draw_special(c: Vector2, r: float) -> void:

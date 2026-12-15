@@ -44,7 +44,9 @@ func attach(e: GameEngine, c: GameContext) -> void:
 
 func _layout() -> void:
 	var b: BoardState = engine.board
-	cell_px = maxf(10.0, floorf(minf(size.x / float(b.cols), size.y / float(b.rows))))
+	# la cornice occupa mezza cella in piu' per lato: la griglia e' sempre al centro esatto della vista
+	var unit: float = minf(size.x / (float(b.cols) + 0.5), size.y / (float(b.rows) + 0.5))
+	cell_px = maxf(10.0, floorf(unit))
 	origin = (size - Vector2(float(b.cols), float(b.rows)) * cell_px) / 2.0
 
 
@@ -107,14 +109,29 @@ func _draw() -> void:
 	if engine == null:
 		return
 	var b: BoardState = engine.board
+	var pad: float = cell_px * 0.22
+	var frame := Rect2(origin - Vector2(pad, pad), Vector2(float(b.cols), float(b.rows)) * cell_px + Vector2(pad, pad) * 2.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#7a4a26")
+	sb.set_corner_radius_all(int(cell_px * 0.36))
+	sb.set_border_width_all(maxi(3, int(cell_px * 0.07)))
+	sb.border_color = Color("#43240f")
+	sb.shadow_size = int(cell_px * 0.3)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_offset = Vector2(0, cell_px * 0.1)
+	draw_style_box(sb, frame)
+	var inner := StyleBoxFlat.new()
+	inner.bg_color = Color("#5b3519")
+	inner.set_corner_radius_all(int(cell_px * 0.28))
+	draw_style_box(inner, frame.grow(-cell_px * 0.07))
 	for y in b.rows:
 		for x in b.cols:
 			var c := Vector2i(x, y)
 			if b.is_active(c):
-				var a: float = 0.30 if (x + y) % 2 == 0 else 0.18
-				draw_rect(Rect2(cell_pos(c) + Vector2(2, 2), Vector2(cell_px - 4, cell_px - 4)), Color(1, 1, 1, a))
+				var a: float = 0.34 if (x + y) % 2 == 0 else 0.22
+				draw_rect(Rect2(cell_pos(c) + Vector2(2, 2), Vector2(cell_px - 4, cell_px - 4)), Color(1, 0.95, 0.85, a))
 	if _selected.x >= 0:
-		draw_rect(Rect2(cell_pos(_selected), Vector2(cell_px, cell_px)), Color("#ff9f43"), false, 6.0)
+		draw_rect(Rect2(cell_pos(_selected), Vector2(cell_px, cell_px)), Color("#ffd23f"), false, 6.0)
 
 
 func _gui_input(event: InputEvent) -> void:

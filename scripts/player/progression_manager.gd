@@ -25,7 +25,10 @@ func complete(profile: PlayerProfile, def: LevelDef, result: Dictionary, rewards
 	_update_stats(profile, result)
 	var out: Dictionary = {"won": won, "first_time": first_time, "reward": {}, "unlocks": []}
 	if won:
-		var e: Dictionary = profile.completed.get(def.id, {"wins": 0, "best_moves_left_ratio": 0.0})
+		var e: Dictionary = profile.completed.get(def.id, {"wins": 0, "best_moves_left_ratio": 0.0, "stars": 0})
+		var stars: int = stars_for(float(result["moves_left_ratio"]))
+		out["stars"] = stars
+		e["stars"] = maxi(int(e.get("stars", 0)), stars)
 		e["wins"] = int(e["wins"]) + 1
 		e["best_moves_left_ratio"] = maxf(float(e["best_moves_left_ratio"]), float(result["moves_left_ratio"]))
 		profile.completed[def.id] = e
@@ -37,6 +40,14 @@ func complete(profile: PlayerProfile, def: LevelDef, result: Dictionary, rewards
 		out["reward"] = rewards.on_loss(profile)
 	profile.stats.wins_total = profile.wins_total
 	return out
+
+
+## 1 stella per la vittoria, 2 e 3 in base alle mosse residue (soglie in progression.json).
+func stars_for(moves_left_ratio: float) -> int:
+	var st: Dictionary = _cfg.get("stars", {"two": 0.2, "three": 0.45})
+	if moves_left_ratio >= float(st["three"]):
+		return 3
+	return 2 if moves_left_ratio >= float(st["two"]) else 1
 
 
 func _update_stats(profile: PlayerProfile, result: Dictionary) -> void:

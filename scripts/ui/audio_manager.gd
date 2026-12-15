@@ -3,6 +3,7 @@ extends Node
 ## Effetti sonori (file in resources/audio/<nome>.wav). Se un file manca, resta silenzioso.
 
 var enabled: bool = true
+var volume: float = 0.8
 var _cache: Dictionary = {}
 var _players: Array = []
 
@@ -26,6 +27,7 @@ func play(sound: String) -> void:
 			chosen = p
 			break
 	chosen.stream = stream
+	chosen.volume_db = linear_to_db(maxf(volume, 0.0001))
 	chosen.play()
 
 

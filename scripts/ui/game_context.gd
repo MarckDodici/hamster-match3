@@ -42,6 +42,13 @@ static func create(backend: SaveBackend, new_player_id: int = -1) -> GameContext
 	return c
 
 
+func total_stars() -> int:
+	var n: int = 0
+	for k in profile.completed:
+		n += int(profile.completed[k].get("stars", 0))
+	return n
+
+
 func now() -> float:
 	return Time.get_unix_time_from_system()
 
@@ -61,6 +68,7 @@ func apply_settings() -> void:
 		TileView.face_color = Color(str(ch[id]["face"]))
 	if audio != null:
 		audio.enabled = bool(profile.settings.get("sound", true))
+		audio.volume = float(profile.settings.get("volume", 0.8))
 
 
 func environment_colors() -> Array:

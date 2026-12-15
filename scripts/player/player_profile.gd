@@ -30,7 +30,7 @@ var owned_products: Array = []   # prodotti permanenti / flag
 var transactions: Array = []     # registro acquisti
 var purchase_seq: int = 0
 var offer_last_shown: float = -1.0
-var settings: Dictionary = {"sound": true, "vibration": true, "environment": "burrow", "character": "hamster_default"}
+var settings: Dictionary = {"sound": true, "vibration": true, "environment": "burrow", "character": "hamster_default", "volume": 0.8}
 
 
 func to_dict() -> Dictionary:
@@ -56,7 +56,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.highest_unlocked = int(d.get("highest_unlocked", 1))
 	var comp: Dictionary = d.get("completed", {})
 	for k in comp:
-		p.completed[int(k)] = {"wins": int(comp[k]["wins"]), "best_moves_left_ratio": float(comp[k]["best_moves_left_ratio"])}
+		p.completed[int(k)] = {"wins": int(comp[k]["wins"]), "best_moves_left_ratio": float(comp[k]["best_moves_left_ratio"]), "stars": int(comp[k].get("stars", 0))}
 	var att: Dictionary = d.get("attempts", {})
 	for k in att:
 		p.attempts[int(k)] = int(att[k])

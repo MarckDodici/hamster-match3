@@ -26,7 +26,23 @@ func run(t: TestHelper) -> void:
 				active += 1
 	t.eq(bv.tile_views.size(), active, "una vista per ogni tessera")
 	t.check(bv.cell_at(bv.cell_center(Vector2i(0, 0))) == Vector2i(0, 0) or not engine.board.is_active(Vector2i(0, 0)), "conversione cella/posizione")
+	var b: BoardState = engine.board
+	var right: float = bv.size.x - bv.origin.x - float(b.cols) * bv.cell_px
+	var bottom: float = bv.size.y - bv.origin.y - float(b.rows) * bv.cell_px
+	t.check(absf(bv.origin.x - right) <= 1.0 and absf(bv.origin.y - bottom) <= 1.0, "griglia centrata nella vista")
+	bv.size = Vector2(600, 1200)
+	bv.sync()
+	right = bv.size.x - bv.origin.x - float(b.cols) * bv.cell_px
+	bottom = bv.size.y - bv.origin.y - float(b.rows) * bv.cell_px
+	t.check(absf(bv.origin.x - right) <= 1.0 and absf(bv.origin.y - bottom) <= 1.0, "griglia centrata anche in vista stretta")
 	bv.free()
+	t.eq(ctx.progression.stars_for(0.0), 1, "1 stella per la vittoria")
+	t.eq(ctx.progression.stars_for(0.3), 2, "2 stelle")
+	t.eq(ctx.progression.stars_for(0.6), 3, "3 stelle")
+	var map := MapView.new()
+	map.setup(ctx.profile)
+	t.check(map.node_pos(1).y > map.node_pos(2).y, "mappa: livelli crescenti verso l'alto")
+	map.free()
 
 	t.check(not DevTools.check_password(""), "password vuota rifiutata")
 	t.check(not DevTools.check_password("password-sbagliata"), "password errata rifiutata")

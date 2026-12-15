@@ -6,23 +6,42 @@ const EXPORT_PATH := "user://save_export.json"
 func build() -> void:
 	add_title("Impostazioni")
 	add_message()
-	_toggle("Suoni", "sound")
-	_toggle("Vibrazione", "vibration")
-	add_button("Esporta salvataggio", _export)
-	add_button("Ripristina da esportazione", _import)
-	add_label("Acquisti: modalita' %s%s" % [ctx.purchases.mode(), " (dimostrativa)" if ctx.purchases.is_simulated() else ""], 30)
+	var card: VBoxContainer = add_card()
+	_toggle(card, "Suoni", "sound")
+	_toggle(card, "Vibrazione", "vibration")
+	add_label("Volume", 34, false, card)
+	var sl := HSlider.new()
+	sl.min_value = 0.0
+	sl.max_value = 1.0
+	sl.step = 0.05
+	sl.value = float(ctx.profile.settings.get("volume", 0.8))
+	sl.custom_minimum_size = Vector2(0, 50)
+	sl.value_changed.connect(func(v: float) -> void:
+		ctx.profile.settings["volume"] = v
+		ctx.apply_settings())
+	sl.drag_ended.connect(func(_changed: bool) -> void:
+		ctx.persist()
+		ctx.play("click"))
+	card.add_child(sl)
+	add_label("Lingua: Italiano", 32, false, card)
+	var c2: VBoxContainer = add_card(null, "Salvataggio")
+	add_button("Esporta salvataggio", _export, c2, "ButtonBlue")
+	add_button("Ripristina da esportazione", _import, c2, "ButtonGold")
+	var info: String = "Acquisti: modalita' %s%s" % [ctx.purchases.mode(), " (dimostrativa)" if ctx.purchases.is_simulated() else ""]
+	add_label(info, 28)
 	add_back()
 
 
-func _toggle(text: String, key: String) -> void:
+func _toggle(parent: Node, text: String, key: String) -> void:
 	var cb := CheckButton.new()
 	cb.text = text
+	cb.add_theme_font_size_override("font_size", 38)
 	cb.button_pressed = bool(ctx.profile.settings[key])
 	cb.toggled.connect(func(on: bool) -> void:
 		ctx.profile.settings[key] = on
 		ctx.apply_settings()
 		ctx.persist())
-	content.add_child(cb)
+	parent.add_child(cb)
 
 
 func _export() -> void:

@@ -4,24 +4,70 @@ extends ScreenBase
 func build() -> void:
 	add_title("Negozio")
 	if ctx.purchases.is_simulated():
-		var banner: Label = add_label("MODALITA' DIMOSTRATIVA: gli acquisti non addebitano denaro reale.", 32)
-		banner.add_theme_color_override("font_color", Color("#c0392b"))
+		var banner: Label = add_label("MODALITA' DIMOSTRATIVA: nessun pagamento reale", 30)
+		UiKit.outline(banner, 30, Color("#fff3c4"), Color("#a02020"), 8)
 	add_message()
+	say(str(args.get("msg", "")))
 	var box: VBoxContainer = add_scroll()
-	add_label("Acquisti facoltativi", 42, true, box)
+	_section(box, "Acquisti facoltativi")
+	var grid := _grid(box)
 	for id in ctx.catalog.ids():
 		var p: Dictionary = ctx.catalog.get_product(id)
-		var demo: String = " [DEMO]" if ctx.purchases.is_simulated() else ""
-		var txt: String = "%s: %s%s" % [p["title"], UiText.contents(p["contents"]), demo]
-		var b: Button = add_button(txt, func() -> void: _buy(id), box)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = p["type"] == "permanent" and ctx.profile.owned_products.has(id)
-	add_label("Con le monete", 42, true, box)
+		var owned: bool = p["type"] == "permanent" and ctx.profile.owned_products.has(id)
+		var price: String = "$%.2f (demo)" % float(p["price"]["amount"]) if ctx.purchases.is_simulated() else "$%.2f" % float(p["price"]["amount"])
+		_card(grid, _kind(p["contents"]), str(p["title"]), UiText.contents(p["contents"]), "Acquistato" if owned else price, func() -> void: _buy(id), "ButtonGreen", not owned)
+	_section(box, "Con le monete")
+	var grid2 := _grid(box)
 	var shop: Dictionary = ctx.economy.coin_shop()
 	for id in shop:
 		var item: Dictionary = shop[id]
-		add_button("%s (%d monete)" % [UiText.contents(item["contents"]), int(item["price"])], func() -> void: _buy_coins(id), box)
+		_card(grid2, _kind(item["contents"]), UiText.contents(item["contents"]), "", "%d monete" % int(item["price"]), func() -> void: _buy_coins(id), "ButtonGold", true)
 	add_back()
+
+
+func _section(parent: Node, text: String) -> void:
+	var r: Array = UiKit.ribbon(text, 44)
+	var c := CenterContainer.new()
+	c.add_child(r[0])
+	parent.add_child(c)
+
+
+func _grid(parent: Node) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 20)
+	g.add_theme_constant_override("v_separation", 20)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(g)
+	return g
+
+
+func _kind(c: Dictionary) -> String:
+	if c.has("flags"):
+		return "star"
+	if c.get("lives", "") == "refill":
+		return "heart"
+	if c.has("gadgets"):
+		return "hammer"
+	if c.has("boosters") and c.has("coins"):
+		return "gift"
+	if c.has("boosters"):
+		return "bomb"
+	return "coin"
+
+
+func _card(parent: Node, kind: String, title: String, sub: String, button: String, cb: Callable, style: String, enabled: bool) -> void:
+	var v: VBoxContainer = add_card(parent)
+	var ic := IconView.new(kind, 110.0)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	add_label(title, 34, true, v)
+	if sub != "":
+		var s: Label = add_label(sub, 26, true, v)
+		s.modulate = Color(1, 1, 1, 0.85)
+	var b: Button = add_button(button, cb, v, style)
+	b.add_theme_font_size_override("font_size", 34)
+	UiKit.set_enabled(b, enabled)
 
 
 func _buy(id: String) -> void:
@@ -29,10 +75,7 @@ func _buy(id: String) -> void:
 	ctx.persist()
 	if r["ok"]:
 		ctx.play("coin")
-		say("%s Acquisto registrato." % r["notice"])
-	else:
-		say(UiText.error(str(r["error"])))
-	app.go("shop")
+	app.go("shop", {"msg": ("%s Acquisto registrato." % r["notice"]) if r["ok"] else UiText.error(str(r["error"]))})
 
 
 func _buy_coins(id: String) -> void:
@@ -40,6 +83,6 @@ func _buy_coins(id: String) -> void:
 	ctx.persist()
 	if r["ok"]:
 		ctx.play("coin")
-		app.go("shop")
+		app.go("shop", {"msg": "Acquisto completato."})
 	else:
 		say(UiText.error(str(r["error"])))

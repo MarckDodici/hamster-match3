@@ -1,5 +1,5 @@
 # Stato progetto
-Fase corrente: 10 (test eseguiti su GitHub Actions: 1520 superati; 1 errore del test di backup, corretto) (codice scritto, NON verificato; test rimandati dall'utente)
+Fase corrente: 10 (revisione grafica UI v2 in corso di verifica)
 Decisioni: Criceto Dorato = idoneita' a 10 vittorie totali, stato temporaneo perso alla sconfitta; solo Android; grafica 2D con aspetto 3D.
 FASE 1: BoardState, MatchDetector, GravitySystem, TileSource/StandardTileSource, RefillSystem, GameEngine.
 FASE 2: BoardLayout + resources/levels/shapes.json (L, T, U, angoli, corridoio, aree separate, buco), gravita' per segmenti, ShuffleManager (seed deterministico, max_attempts, ripristino se impossibile), integrazione shuffle nell'engine (evento "shuffle", senza consumare mosse).

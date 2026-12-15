@@ -9,14 +9,13 @@ func build() -> void:
 	var box: VBoxContainer = add_scroll()
 	for ch in ctx.story.get("chapters", []):
 		var at: int = int(ch["at_level"])
-		if best >= at or at == 1:
-			add_label(str(ch["title"]), 42, true, box)
-			add_label(str(ch["text"]), 32, false, box)
-		else:
-			add_label("??? (si sblocca al livello %d)" % at, 32, true, box)
-	add_label("Collezione sbloccata", 42, true, box)
+		var open: bool = best >= at or at == 1
+		var card: VBoxContainer = add_card(box)
+		add_row(card, "book" if open else "lock", str(ch["title"]) if open else "Capitolo bloccato")
+		add_label(str(ch["text"]) if open else "Si sblocca al livello %d" % at, 30, false, card)
+	var col: VBoxContainer = add_card(box, "Collezione")
 	if ctx.profile.unlocks.is_empty():
-		add_label("Nulla ancora: completa i livelli!", 32, true, box)
+		add_label("Nulla ancora: completa i livelli!", 30, true, col)
 	for u in ctx.profile.unlocks:
-		add_label(str(u).replace(":", " - "), 32, true, box)
+		add_row(col, "palette", str(u).split(":")[1].replace("_", " "))
 	add_back()

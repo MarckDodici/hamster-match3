@@ -11,3 +11,4 @@
 - FASE 9: UI completa (13 schermate), BoardView animata, grafica procedurale provvisoria, audio sintetizzato, strumenti dev. Mai eseguita.
 - FASE 10: preset Android, icona, SqliteSaveBackend + factory, README/TODO aggiornati. Nulla verificato.
 - Correzioni dopo il primo giro su GitHub Actions: test backup, ETC2/ASTC per Android, nome pacchetto, diagnostica workflow.
+- UI v2: tema caramella, icone, sfondo animato, mappa a sentiero, stelle, griglia centrata con cornice, schermate rifatte.

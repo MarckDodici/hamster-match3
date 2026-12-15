@@ -6,3 +6,7 @@
 - Suoni: `resources/audio/*.wav` (toni sintetizzati, sostituibili con gli stessi nomi).
 - Strumenti di sviluppo: `debug_screen.gd`, solo `OS.is_debug_build()` + password (hash in dev_config.json). Escluderlo dall'export di rilascio (filtro `scripts/ui/debug_screen.gd`, `resources/configuration/dev_config.json`).
 - Schermate: menu, mappa, gameplay, vittoria, sconfitta, negozio, inventario, ricompense (giornaliere + pass), storia, personalizzazione, impostazioni, profilo, sviluppo.
+
+## Revisione grafica (v2)
+- Tema "caramella" (pulsanti con bordo 3D), font di sistema in grassetto, pannelli, titoli a nastro, badge monete/stelle/vite, icone vettoriali (`icon_view.gd`), sfondo animato (`background_view.gd`).
+- Menu con mascotte animata, mappa a sentiero scorrevole (`map_view.gd`), stelle (1-3) per livello, vittoria con confetti, negozio a schede, griglia con cornice e centrata (`AspectRatioContainer`).
