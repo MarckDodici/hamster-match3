@@ -3,7 +3,7 @@ extends ScreenBase
 var engine: GameEngine
 var board_view: BoardView
 var _moves_label: Label
-var _goal_box: HBoxContainer
+var _goal_box: Container
 var _hint: Label
 var _gadget_buttons: Dictionary = {}
 var _gadget: String = ""
@@ -14,48 +14,69 @@ func show_top_bar() -> bool:
 	return false
 
 
+## Il gioco usa tutta la larghezza: niente colonna centrale limitata.
+func max_content_width() -> int:
+	return 0
+
+
+## Layout orizzontale: HUD a sinistra, griglia al centro, gadget a destra.
 func build() -> void:
 	engine = ctx.begin_level(int(args["level_id"]), args.get("items", []), bool(args.get("dev", false)))
 	if engine == null:
 		go("level_map")
 		return
+	var root := HBoxContainer.new()
+	root.add_theme_constant_override("separation", 24)
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(root)
+
+	# --- colonna sinistra: pausa, livello, mosse, obiettivi, suggerimento ---
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(380, 0)
+	left.add_theme_constant_override("separation", 16)
+	root.add_child(left)
 	var hud := PanelContainer.new()
 	hud.theme_type_variation = "PanelDark"
-	content.add_child(hud)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	hud.add_child(row)
+	left.add_child(hud)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 10)
+	hud.add_child(hv)
 	var pause: Button = UiKit.icon_button("pause", "", _pause, "ButtonBlue", Vector2(110, 110))
-	row.add_child(pause)
-	var mid := VBoxContainer.new()
-	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(mid)
-	var lv := add_label("Livello %d" % int(args["level_id"]), 34, true, mid)
+	hv.add_child(pause)
+	var lv := add_label("Livello %d" % int(args["level_id"]), 34, true, hv)
 	UiKit.outline(lv, 34, Color("#ffe9b8"), Color("#3b2410"), 6)
-	_moves_label = add_label("", 58, true, mid)
+	_moves_label = add_label("", 58, true, hv)
 	UiKit.outline(_moves_label, 58, Color.WHITE, Color("#3b2410"), 10)
-	_goal_box = HBoxContainer.new()
-	_goal_box.add_theme_constant_override("separation", 20)
-	_goal_box.alignment = BoxContainer.ALIGNMENT_END
-	row.add_child(_goal_box)
+	var goals := GridContainer.new()
+	goals.columns = 2
+	goals.add_theme_constant_override("h_separation", 20)
+	goals.add_theme_constant_override("v_separation", 8)
+	hv.add_child(goals)
+	_goal_box = goals
+	_hint = add_label("", 30, true, left)
+
+	# --- centro: griglia ---
 	var arc := AspectRatioContainer.new()
 	arc.ratio = (float(engine.board.cols) + 0.5) / (float(engine.board.rows) + 0.5)
+	arc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(arc)
+	root.add_child(arc)
 	board_view = BoardView.new()
 	arc.add_child(board_view)
 	board_view.attach(engine, ctx)
 	board_view.swipe_requested.connect(_on_swipe)
 	board_view.cell_tapped.connect(_on_cell)
-	_hint = add_label("", 30)
-	var bar := HBoxContainer.new()
+	board_view.special_tapped.connect(_on_special_tap)
+
+	# --- colonna destra: gadget ---
+	var bar := VBoxContainer.new()
+	bar.custom_minimum_size = Vector2(190, 0)
 	bar.add_theme_constant_override("separation", 12)
-	content.add_child(bar)
+	root.add_child(bar)
 	var icons := {"hammer": "hammer", "row_cleaner": "row", "col_cleaner": "col", "shuffle": "shuffle", "move": "arrows_h"}
 	for g in icons:
-		var b: Button = UiKit.icon_button(icons[g], "", func() -> void: _on_gadget(g), "ButtonBlue", Vector2(160, 150))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b: Button = UiKit.icon_button(icons[g], "", func() -> void: _on_gadget(g), "ButtonBlue", Vector2(170, 130))
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		bar.add_child(b)
 		_gadget_buttons[g] = b
 	_refresh()
@@ -90,6 +111,17 @@ func _on_swipe(a: Vector2i, b: Vector2i) -> void:
 		return
 	_cancel_gadget()
 	var ev: Array = engine.try_swap(a, b)
+	await _after(ev)
+
+
+## Tap su un power-up: si attiva da solo (consuma una mossa).
+func _on_special_tap(c: Vector2i) -> void:
+	if board_view.busy or engine.state != GameEngine.State.PLAYING:
+		return
+	_cancel_gadget()
+	var ev: Array = engine.try_activate(c)
+	if ev.is_empty():
+		return
 	await _after(ev)
 
 

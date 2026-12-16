@@ -26,6 +26,16 @@ func setup(p_ctx: GameContext, p_app: Node, p_args: Dictionary = {}) -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 32)
 	add_child(margin)
+	# schermo orizzontale: il contenuto resta in una colonna centrale di larghezza limitata
+	var fit_width := func() -> void:
+		var cap: int = max_content_width()
+		var extra: int = 0
+		if cap > 0:
+			extra = maxi(0, floori((size.x - float(cap)) / 2.0) - 32)
+		margin.add_theme_constant_override("margin_left", 32 + extra)
+		margin.add_theme_constant_override("margin_right", 32 + extra)
+	resized.connect(fit_width)
+	fit_width.call()
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 22)
 	margin.add_child(content)
@@ -43,6 +53,11 @@ func show_top_bar() -> bool:
 
 func animated_background() -> bool:
 	return true
+
+
+## Larghezza massima (px) della colonna di contenuto; 0 = tutta la larghezza.
+func max_content_width() -> int:
+	return 1100
 
 
 func build() -> void:
