@@ -46,11 +46,14 @@ func setup(p_ctx: GameContext, p_app: Node, p_args: Dictionary = {}) -> void:
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 22)
 	if wrap_in_scroll():
-		# se la schermata non entra in altezza scorre invece di uscire dallo schermo
+		# se la schermata non entra in altezza scorre invece di uscire dallo schermo.
+		# ATTENZIONE: ScrollContainer dimensiona il figlio sull'altezza della vista solo con SIZE_EXPAND
+		# sull'asse verticale; senza, il contenuto si riduce al minimo e gli elementi "expand" collassano.
 		var sc := ScrollContainer.new()
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		margin.add_child(sc)
 		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sc.add_child(content)
 	else:
 		margin.add_child(content)
@@ -237,6 +240,7 @@ func show_overlay(title: String, text: String, buttons: Array) -> VBoxContainer:
 	panel.add_child(sc)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 20)
 	sc.add_child(box)
 	var t := Label.new()
