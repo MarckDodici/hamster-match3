@@ -6,9 +6,9 @@ func build() -> void:
 	add_title("Inventario")
 	var box: VBoxContainer = add_scroll()
 	var c1: VBoxContainer = add_card(box, "Power-up")
-	var icons := {"bomb": "bomb", "rocket": "rocket", "special": "star"}
+	var icons := {"bomb": "bomb", "rocket": "rocket", "special": "star", "plane": "rocket"}
 	for k in UiText.BOOSTER_NAMES:
-		add_row(c1, icons[k], UiText.BOOSTER_NAMES[k], "x%d   (serie x%d)" % [int(p.inventory[k]), int(p.streak_items[k])])
+		add_row(c1, icons.get(k, "star"), UiText.BOOSTER_NAMES[k], "x%d   (serie x%d)" % [int(p.inventory[k]), int(p.streak_items[k])])
 	var c2: VBoxContainer = add_card(box, "Gadget rari (max %d)" % int(ctx.rewards.config()["gadgets"]["inventory_cap_per_type"]))
 	var gi := {"hammer": "hammer", "row_cleaner": "row", "col_cleaner": "col", "shuffle": "shuffle", "move": "arrows_h"}
 	for k in UiText.GADGET_NAMES:

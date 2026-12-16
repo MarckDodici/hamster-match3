@@ -8,7 +8,7 @@ func _pm(provider: PurchaseProvider, eco: EconomyManager) -> PurchaseManager:
 func run(t: TestHelper) -> void:
 	var eco: EconomyManager = EconomyManager.from_files()
 	var cat: ProductCatalog = ProductCatalog.from_files()
-	t.check(cat.errors().is_empty() and cat.ids().size() == 8, "catalogo valido")
+	t.check(cat.errors().is_empty() and cat.ids().size() == 9, "catalogo valido")
 
 	var mock := MockPurchaseProvider.new()
 	var pm: PurchaseManager = _pm(mock, eco)
