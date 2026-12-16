@@ -1,10 +1,12 @@
 class_name BoardView
 extends Control
 ## Vista della griglia: crea le tessere, gestisce swipe/tap e anima gli eventi del motore.
-## Il motore e' gia' nello stato finale: le animazioni seguono gli eventi e alla fine sync() riallinea tutto.
+## Il motore e' gia' nello stato finale: le animazioni seguono gli eventi e alla fine la vista viene
+## riallineata (sync() completo solo se necessario, altrimenti normalizzazione leggera: niente sfarfallio).
 
 signal swipe_requested(a: Vector2i, b: Vector2i)
 signal cell_tapped(cell: Vector2i)
+signal special_tapped(cell: Vector2i)
 
 var engine: GameEngine
 var ctx: GameContext
@@ -22,6 +24,7 @@ var _fx: Control
 var _press_cell := Vector2i(-1, -1)
 var _press_pos := Vector2.ZERO
 var _selected := Vector2i(-1, -1)
+var _resync_pending: bool = false
 
 
 func _init() -> void:
@@ -38,8 +41,16 @@ func _init() -> void:
 func attach(e: GameEngine, c: GameContext) -> void:
 	engine = e
 	ctx = c
-	resized.connect(sync)
+	resized.connect(_on_resized)
 	sync()
+
+
+## Durante le animazioni un resize non ricrea le viste: viene rimandato alla fine di play().
+func _on_resized() -> void:
+	if busy:
+		_resync_pending = true
+	else:
+		sync()
 
 
 func _layout() -> void:
@@ -105,6 +116,51 @@ func sync() -> void:
 	queue_redraw()
 
 
+## True se le viste non coincidono con lo stato del motore (serve un sync() completo).
+func _needs_sync() -> bool:
+	var b: BoardState = engine.board
+	var tiles_n: int = 0
+	var over_n: int = 0
+	var under_n: int = 0
+	for y in b.rows:
+		for x in b.cols:
+			var c := Vector2i(x, y)
+			if not b.is_active(c):
+				continue
+			var t: int = b.get_tile(c)
+			var v: Variant = tile_views.get(c)
+			if t == BoardState.EMPTY:
+				if v != null:
+					return true
+			else:
+				tiles_n += 1
+				if v == null or not is_instance_valid(v):
+					return true
+				if v.color_idx != t or v.special != b.get_special(c):
+					return true
+			var kind: int = b.get_obstacle(c)
+			if kind == ObstacleType.NONE:
+				continue
+			var ov: Variant = under_views.get(c) if kind == ObstacleType.CARPET else over_views.get(c)
+			if kind == ObstacleType.CARPET:
+				under_n += 1
+			else:
+				over_n += 1
+			if ov == null or not is_instance_valid(ov) or ov.hp != b.get_obstacle_hp(c):
+				return true
+	return tile_views.size() != tiles_n or over_views.size() != over_n or under_views.size() != under_n
+
+
+## Riporta posizione, scala e opacita' delle viste allo stato di riposo (senza ricrearle).
+func _normalize() -> void:
+	for dict in [tile_views, under_views, over_views]:
+		for c in dict.keys():
+			var v: TileView = dict[c]
+			v.position = cell_pos(c)
+			v.scale = Vector2.ONE
+			v.modulate.a = 1.0
+
+
 func _draw() -> void:
 	if engine == null:
 		return
@@ -162,6 +218,11 @@ func _gui_input(event: InputEvent) -> void:
 			_selected = Vector2i(-1, -1)
 			queue_redraw()
 			swipe_requested.emit(a, _press_cell)
+		elif engine.can_activate(_press_cell):
+			# tap su un power-up: si attiva da solo (come nei giochi match-3 classici)
+			_selected = Vector2i(-1, -1)
+			queue_redraw()
+			special_tapped.emit(_press_cell)
 		else:
 			_selected = _press_cell
 			queue_redraw()
@@ -197,7 +258,11 @@ func play(events: Array) -> void:
 			await _anim_spawn(ev["spawns"])
 		elif t == "shuffle":
 			await _anim_shuffle()
-	sync()
+	if _resync_pending or _needs_sync():
+		sync()
+	else:
+		_normalize()
+	_resync_pending = false
 	busy = false
 
 
@@ -287,8 +352,11 @@ func _anim_mega(stage: int) -> void:
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.add_child(flash)
+	var k: int = 0
 	for c in tile_views.keys():
-		_burst(cell_center(c), Color("#ffd93d") if stage == 1 else Color("#ff6b6b"), 10, 420.0)
+		if k % 4 == 0: # un'esplosione ogni 4 tessere: evita decine di emettitori insieme su mobile
+			_burst(cell_center(c), Color("#ffd93d") if stage == 1 else Color("#ff6b6b"), 10, 420.0)
+		k += 1
 	var tw := create_tween()
 	tw.tween_property(flash, "modulate:a", 0.0, 0.4)
 	var home: Vector2 = position
@@ -303,6 +371,8 @@ func _anim_clear(cells: Array) -> void:
 	ctx.play("match")
 	var tw := create_tween().set_parallel(true)
 	var gone: Array = []
+	var step: int = 3 if cells.size() > 24 else 1
+	var k: int = 0
 	for c in cells:
 		var v: TileView = tile_views.get(c)
 		if v == null:
@@ -311,7 +381,9 @@ func _anim_clear(cells: Array) -> void:
 		gone.append(v)
 		tw.tween_property(v, "scale", Vector2.ZERO, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.tween_property(v, "modulate:a", 0.0, 0.18)
-		_burst(cell_center(c), TileView.PALETTE[maxi(0, v.color_idx) % TileView.PALETTE.size()], 6)
+		if k % step == 0:
+			_burst(cell_center(c), TileView.PALETTE[maxi(0, v.color_idx) % TileView.PALETTE.size()], 6)
+		k += 1
 	await _finish(tw, gone.size())
 	for v in gone:
 		v.queue_free()

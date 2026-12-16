@@ -6,7 +6,7 @@ extends RefCounted
 ## obstacle{cell,kind,hp}, goal{key,remaining}, special_spawn{cell,special}, fall{moves},
 ## spawn{spawns}, shuffle{ok,tiles}, win, lose
 ## goals: chiavi int = colore, chiavi String = ostacolo ("crate","color_crate","cage","carpet").
-## action_log: scambi validi eseguiti (con i seed permette la riproduzione).
+## action_log: azioni valide eseguite (swap, tap, gadget; con i seed permette la riproduzione).
 
 enum State { PLAYING, WON, LOST }
 
@@ -45,6 +45,31 @@ func setup(p_board: BoardState, p_source: TileSource, p_moves: int, p_goals: Dic
 
 func is_valid_swap(a: Vector2i, b: Vector2i) -> bool:
 	return state == State.PLAYING and SwapRules.is_valid(board, a, b, _detector)
+
+
+## True se la cella contiene un power-up attivabile con un tap.
+func can_activate(c: Vector2i) -> bool:
+	return state == State.PLAYING and board.is_active(c) \
+		and board.get_tile(c) != BoardState.EMPTY \
+		and board.get_special(c) != SpecialType.NONE and not board.is_locked(c)
+
+
+## Tap su un power-up: lo attiva da solo e consuma 1 mossa. Stessa pipeline dello scambio (catene, cascate).
+func try_activate(c: Vector2i) -> Array:
+	var events: Array = []
+	if not can_activate(c):
+		return events
+	action_log.append({"type": "tap", "cell": c})
+	moves_left -= 1
+	var sp: int = board.get_special(c)
+	var eff: Dictionary = _powerups.effect_cells(board, c, sp, goals)
+	var ch: Dictionary = _powerups.expand_chain(board, eff, goals, {c: true})
+	var activated: Array = [{"cell": c, "special": sp}]
+	activated.append_array(ch["activated"])
+	_apply_clear(events, ch["cells"], [], 0, activated, {}, 1)
+	_resolve(events, 1, [])
+	_finish_turn(events)
+	return events
 
 
 func try_swap(a: Vector2i, b: Vector2i) -> Array:
