@@ -7,6 +7,7 @@ const SUITES := [
 	"res://tests/test_matches.gd",
 	"res://tests/test_gravity_refill.gd",
 	"res://tests/test_engine.gd",
+	"res://tests/test_tap_special.gd",
 	"res://tests/test_irregular.gd",
 	"res://tests/test_shuffle.gd",
 	"res://tests/test_powerups.gd",
