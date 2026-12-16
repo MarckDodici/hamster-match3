@@ -10,7 +10,7 @@ func build() -> void:
 	var stars: int = int(args["outcome"].get("stars", 1))
 	add_title("VITTORIA!")
 	add_label("Livello %d completato" % def.id, 46)
-	var row: HBoxContainer = UiKit.stars_row(stars, 3, 150.0)
+	var row: HBoxContainer = UiKit.stars_row(stars, 3, 110.0)
 	content.add_child(row)
 	var i: int = 0
 	for ch in row.get_children():
@@ -39,24 +39,31 @@ func build() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(spacer)
-	var nxt: Button = add_button("AVANTI", func() -> void: go("level_map"), null, "ButtonGreen")
-	nxt.custom_minimum_size = Vector2(0, 130)
-	add_button("Menu", func() -> void: go("main_menu"), null, "ButtonBlue")
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 20)
+	content.add_child(btns)
+	var nxt: Button = add_button("AVANTI", func() -> void: go("level_map"), btns, "ButtonGreen")
+	nxt.custom_minimum_size = Vector2(0, 120)
+	nxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var menu: Button = add_button("Menu", func() -> void: go("main_menu"), btns, "ButtonBlue")
+	menu.custom_minimum_size = Vector2(0, 120)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if is_inside_tree():
 		_confetti()
 
 
 func _confetti() -> void:
 	var colors: Array = ["#ff6b6b", "#ffd93d", "#6bcb77", "#4d96ff", "#b983ff"]
+	var w: float = get_viewport_rect().size.x
 	for c in colors:
 		var p := CPUParticles2D.new()
-		p.position = Vector2(540, -20)
+		p.position = Vector2(w / 2.0, -20)
 		p.one_shot = true
 		p.amount = 36
 		p.lifetime = 3.2
 		p.explosiveness = 0.5
 		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		p.emission_rect_extents = Vector2(520, 10)
+		p.emission_rect_extents = Vector2(w / 2.0 - 20.0, 10)
 		p.direction = Vector2.DOWN
 		p.spread = 25.0
 		p.gravity = Vector2(0, 500)

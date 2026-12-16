@@ -1,6 +1,8 @@
 class_name ScreenBase
 extends Control
 ## Base delle schermate: sfondo animato, barra superiore (monete, stelle, vite), helper per widget.
+## Adattamento a schermi diversi: margini dall'area sicura (foro camera/notch), contenuto scorrevole
+## se non entra in altezza, colonna centrale di larghezza limitata (max_content_width) su schermi larghi.
 
 var ctx: GameContext
 var app: Node
@@ -26,19 +28,32 @@ func setup(p_ctx: GameContext, p_app: Node, p_args: Dictionary = {}) -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 32)
 	add_child(margin)
-	# schermo orizzontale: il contenuto resta in una colonna centrale di larghezza limitata
-	var fit_width := func() -> void:
+	# margini = 32 + area sicura (foro camera, notch, barre) + eventuale centratura della colonna
+	var fit := func() -> void:
+		var ins := Vector4.ZERO
+		if is_inside_tree():
+			ins = SafeArea.insets(get_viewport())
+		var extra: float = 0.0
 		var cap: int = max_content_width()
-		var extra: int = 0
 		if cap > 0:
-			extra = maxi(0, floori((size.x - float(cap)) / 2.0) - 32)
-		margin.add_theme_constant_override("margin_left", 32 + extra)
-		margin.add_theme_constant_override("margin_right", 32 + extra)
-	resized.connect(fit_width)
-	fit_width.call()
+			extra = maxf(0.0, floorf((size.x - ins.x - ins.z - float(cap)) / 2.0) - 32.0)
+		margin.add_theme_constant_override("margin_left", int(32.0 + ins.x + extra))
+		margin.add_theme_constant_override("margin_right", int(32.0 + ins.z + extra))
+		margin.add_theme_constant_override("margin_top", int(32.0 + ins.y))
+		margin.add_theme_constant_override("margin_bottom", int(32.0 + ins.w))
+	resized.connect(fit)
+	fit.call_deferred()
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 22)
-	margin.add_child(content)
+	if wrap_in_scroll():
+		# se la schermata non entra in altezza scorre invece di uscire dallo schermo
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		margin.add_child(sc)
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(content)
+	else:
+		margin.add_child(content)
 	if show_top_bar():
 		_build_top_bar()
 	build()
@@ -58,6 +73,11 @@ func animated_background() -> bool:
 ## Larghezza massima (px) della colonna di contenuto; 0 = tutta la larghezza.
 func max_content_width() -> int:
 	return 1100
+
+
+## Se true il contenuto e' in uno ScrollContainer verticale (fallback per schermi bassi).
+func wrap_in_scroll() -> bool:
+	return true
 
 
 func build() -> void:
@@ -197,6 +217,7 @@ func say(text: String) -> void:
 
 
 ## Finestra modale: titolo, testo e bottoni [[etichetta, Callable], ...]. Ritorna il contenitore per aggiungere altro.
+## Il contenuto scorre se piu' alto dello schermo.
 func show_overlay(title: String, text: String, buttons: Array) -> VBoxContainer:
 	close_overlay()
 	_overlay = Control.new()
@@ -211,9 +232,13 @@ func show_overlay(title: String, text: String, buttons: Array) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(900, 0)
 	center.add_child(panel)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(sc)
 	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 20)
-	panel.add_child(box)
+	sc.add_child(box)
 	var t := Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -224,11 +249,20 @@ func show_overlay(title: String, text: String, buttons: Array) -> VBoxContainer:
 	for b in buttons:
 		add_button(b[0], b[1], box)
 	add_child(_overlay)
+	_fit_overlay.call_deferred(sc, box)
 	if is_inside_tree():
 		panel.pivot_offset = Vector2(450, 200)
 		panel.scale = Vector2(0.8, 0.8)
 		create_tween().tween_property(panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return box
+
+
+## Limita l'altezza della finestra modale all'altezza dello schermo (il resto scorre).
+func _fit_overlay(sc: ScrollContainer, box: Control) -> void:
+	if not is_instance_valid(sc) or not is_instance_valid(box):
+		return
+	var avail: float = maxf(300.0, get_viewport_rect().size.y - 160.0)
+	sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, avail)
 
 
 func close_overlay() -> void:
