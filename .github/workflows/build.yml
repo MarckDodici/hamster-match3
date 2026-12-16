@@ -65,14 +65,14 @@ jobs:
       - name: Importa le risorse
         run: godot --headless --import || true
 
+      # Se un test fallisce il job diventa rosso, ma la build dell'APK parte comunque (if: always()).
       - name: Test automatici
-        continue-on-error: true
         run: |
           set -o pipefail
           godot --headless -s tests/run_all.gd 2>&1 | tee test-log.txt
 
       - name: Build APK di debug
-        continue-on-error: true
+        if: always()
         run: |
           set -o pipefail
           mkdir -p build
