@@ -1,6 +1,11 @@
 extends ScreenBase
 
 
+## Schermi larghi (tablet, telefoni 20:9): usa piu' spazio, i premi del pass restano leggibili.
+func max_content_width() -> int:
+	return 1500
+
+
 func build() -> void:
 	add_title("Ricompense")
 	add_message()
@@ -9,9 +14,14 @@ func build() -> void:
 	var claimed_today: bool = p.daily_last_day == today
 	var shown: int = p.daily_streak if (claimed_today or p.daily_last_day == today - 1) else -1
 	var today_idx: int = shown if claimed_today else shown + 1
+	# riga unica: giorni a sinistra, pulsante "ritira" a destra (risparmia altezza in orizzontale)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 20)
+	content.add_child(top)
 	var days := HBoxContainer.new()
 	days.add_theme_constant_override("separation", 8)
-	content.add_child(days)
+	days.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(days)
 	var table: Array = ctx.economy.daily_table()
 	for i in table.size():
 		var cell := PanelContainer.new()
@@ -26,8 +36,8 @@ func build() -> void:
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
 		days.add_child(cell)
-	var claim: Button = add_button("RITIRA OGGI" if not claimed_today else "GIA' RITIRATA", _claim_daily, null, "ButtonGreen")
-	claim.custom_minimum_size = Vector2(0, 120)
+	var claim: Button = add_button("RITIRA OGGI" if not claimed_today else "GIA' RITIRATA", _claim_daily, top, "ButtonGreen")
+	claim.custom_minimum_size = Vector2(380, 120)
 	UiKit.set_enabled(claim, not claimed_today)
 	var box: VBoxContainer = add_scroll()
 	var s: Dictionary = ctx.economy.season_cfg()

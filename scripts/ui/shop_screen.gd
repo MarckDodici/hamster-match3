@@ -1,6 +1,11 @@
 extends ScreenBase
 
 
+## Schermi larghi: piu' colonne di prodotti.
+func max_content_width() -> int:
+	return 1500
+
+
 func build() -> void:
 	add_title("Negozio")
 	if ctx.purchases.is_simulated():
@@ -34,7 +39,7 @@ func _section(parent: Node, text: String) -> void:
 
 func _grid(parent: Node) -> GridContainer:
 	var g := GridContainer.new()
-	g.columns = 2
+	g.columns = 3
 	g.add_theme_constant_override("h_separation", 20)
 	g.add_theme_constant_override("v_separation", 20)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
