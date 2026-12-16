@@ -2,7 +2,7 @@ name: Test e build Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   workflow_dispatch:
 
 jobs:
