@@ -1,6 +1,6 @@
 class_name StartBoosters
 extends RefCounted
-## Piazza all'inizio del livello i power-up scelti (bomba, razzo, criceto speciale/dorato) su tessere esistenti.
+## Piazza all'inizio del livello i power-up scelti (bomba, razzo, volante, criceto speciale/dorato) su tessere esistenti.
 
 
 static func place(board: BoardState, items: Dictionary, seed: int, golden: bool) -> Array:
@@ -18,7 +18,8 @@ static func place(board: BoardState, items: Dictionary, seed: int, golden: bool)
 		cands[i] = cands[j]
 		cands[j] = tmp
 	var placed: Array = []
-	for kind in ["bomb", "rocket", "special"]:
+	# "plane" in fondo: l'ordine dei tipi esistenti (e quindi i livelli gia' riproducibili) non cambia
+	for kind in ["bomb", "rocket", "special", "plane"]:
 		for i in int(items.get(kind, 0)):
 			if cands.is_empty():
 				return placed
@@ -28,6 +29,8 @@ static func place(board: BoardState, items: Dictionary, seed: int, golden: bool)
 				sp = SpecialType.BOMB
 			elif kind == "rocket":
 				sp = SpecialType.ROCKET_H if rng.randi() % 2 == 0 else SpecialType.ROCKET_V
+			elif kind == "plane":
+				sp = SpecialType.FLYING
 			else:
 				sp = SpecialType.GOLDEN if golden else SpecialType.COLOR_BOMB
 				board.set_tile(c, BoardState.ANY)
