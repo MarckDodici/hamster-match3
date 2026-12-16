@@ -57,6 +57,20 @@
       }
     },
     {
+      "id": "plane_pack",
+      "type": "consumable",
+      "title": "Pacchetto volanti",
+      "price": {
+        "amount": 0.99,
+        "currency": "USD"
+      },
+      "contents": {
+        "boosters": {
+          "plane": 3
+        }
+      }
+    },
+    {
       "id": "gadget_hammer_pack",
       "type": "consumable",
       "title": "Martello",

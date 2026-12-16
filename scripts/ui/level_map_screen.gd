@@ -7,6 +7,7 @@ var _map: MapView
 const PRE_BOOSTERS := {
 	"bomb": [1, SpecialType.BOMB],
 	"rocket": [2, SpecialType.ROCKET_H],
+	"plane": [3, SpecialType.FLYING],
 	"special": [BoardState.ANY, SpecialType.COLOR_BOMB],
 }
 
@@ -37,7 +38,9 @@ func _open_prelevel(id: int) -> void:
 		show_overlay("Nessuna vita", "Attendi il recupero oppure ricaricale nel negozio.", [["Vai al negozio", func() -> void: go("shop")], ["Chiudi", close_overlay]])
 		return
 	var def: LevelDef = ctx.gen.generate(id)
-	var picked: Dictionary = {"bomb": false, "rocket": false, "special": false}
+	var picked: Dictionary = {}
+	for kind in PRE_BOOSTERS:
+		picked[kind] = false
 	var box: VBoxContainer = show_overlay("Livello %d" % id, "", [])
 	var best: int = int(ctx.profile.completed.get(id, {}).get("stars", 0))
 	box.add_child(UiKit.stars_row(best, 3, 70.0))
@@ -62,7 +65,7 @@ func _open_prelevel(id: int) -> void:
 	add_label("Booster iniziali", 34, true, box)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
 	for kind in PRE_BOOSTERS:
 		row.add_child(_booster_button(kind, picked))
@@ -91,7 +94,7 @@ func _booster_button(kind: String, picked: Dictionary) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.theme_type_variation = "ButtonBlue"
-	b.custom_minimum_size = Vector2(230, 230)
+	b.custom_minimum_size = Vector2(200, 230)
 	b.disabled = have <= 0
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -107,7 +110,7 @@ func _booster_button(kind: String, picked: Dictionary) -> Button:
 	var nm := Label.new()
 	nm.text = UiText.BOOSTER_NAMES[kind]
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.add_theme_font_size_override("font_size", 28)
+	nm.add_theme_font_size_override("font_size", 26)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(nm)
 	var q := Label.new()
