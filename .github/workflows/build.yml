@@ -34,9 +34,14 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Configura Godot per Android (chiave di debug)
+      - name: Chiave di firma stabile e numero di versione
         run: |
-          keytool -genkeypair -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          # Chiave di DEBUG fissa (ci/debug.keystore.b64): stessa firma a ogni build, quindi l'APK
+          # si installa sopra la versione precedente senza disinstallare. NON e' una chiave di release.
+          base64 -d ci/debug.keystore.b64 > "$HOME/debug.keystore"
+          # versionCode crescente a ogni build: Android accetta solo aggiornamenti con codice >= installato
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
+          grep -n "version/code" export_presets.cfg
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOT
           [gd_resource type="EditorSettings" format=3]
@@ -52,9 +57,9 @@ jobs:
       - name: Diagnostica configurazione
         run: |
           echo "--- editor settings"; cat "$HOME/.config/godot/editor_settings-4.3.tres" || true
+          echo "--- firma"; keytool -list -keystore "$HOME/debug.keystore" -storepass android | tail -n 3 || true
           echo "--- template"; ls -la "$HOME/.local/share/godot/export_templates/" || true
-          ls "$HOME/.local/share/godot/export_templates/"* | head -n 30 || true
-          echo "--- SDK"; ls "$ANDROID_HOME" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/cmdline-tools" || true
+          echo "--- SDK"; ls "$ANDROID_HOME" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" || true
           java -version 2>&1 || true
 
       - name: Importa le risorse
@@ -84,6 +89,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           tail -n 30 build-log.txt >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "Build numero ${GITHUB_RUN_NUMBER} (versionCode)" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
