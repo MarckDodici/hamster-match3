@@ -2,11 +2,16 @@ class_name GameEngine
 extends RefCounted
 ## Orchestratore: scambio, match, power-up, ostacoli, cascate, obiettivi, mosse, shuffle, vittoria/sconfitta.
 ## Restituisce eventi (Dictionary), nessuna dipendenza dalla grafica.
-## Eventi: swap, rejected, activate{cell,special[,targets,target,combo,...]}, mega_blast{stage}, clear{cells,cascade},
+## Eventi: swap, rejected, activate{cell,special[,targets,target,combo,convert,...]}, mega_blast{stage}, clear{cells,cascade},
 ## obstacle{cell,kind,hp}, goal{key,remaining}, special_spawn{cell,special}, fall{moves},
 ## spawn{spawns}, shuffle{ok,tiles}, win, lose
 ## goals: chiavi int = colore, chiavi String = ostacolo ("crate","color_crate","cage","carpet").
 ## action_log: azioni valide eseguite (swap, tap, gadget; con i seed permette la riproduzione).
+##
+## Un power-up si usa in 3 modi, tutti a costo di 1 mossa:
+##  1. tap: si attiva dalla posizione attuale;
+##  2. scambio con un altro power-up: combinazione, effetto dal punto di combinazione (destinazione);
+##  3. scambio con una tessera normale: si sposta liberamente e si attiva dalla posizione di destinazione.
 
 enum State { PLAYING, WON, LOST }
 
@@ -54,13 +59,13 @@ func can_activate(c: Vector2i) -> bool:
 		and board.get_special(c) != SpecialType.NONE and not board.is_locked(c)
 
 
-## Tap su un power-up: lo attiva da solo e consuma 1 mossa. Stessa pipeline dello scambio (catene, cascate).
-func try_activate(c: Vector2i) -> Array:
-	var events: Array = []
-	if not can_activate(c):
-		return events
-	action_log.append({"type": "tap", "cell": c})
-	moves_left -= 1
+## Numero deterministico derivato dallo stato (per le scelte "casuali" riproducibili: orientamento razzi, bersagli).
+func _salt() -> int:
+	return _shuffle_seed * 31 + action_log.size() * 131 + moves_left * 7
+
+
+## Attiva il power-up in c (senza consumare mosse): effetto, catene, cascate.
+func _run_activation(events: Array, c: Vector2i) -> void:
 	var sp: int = board.get_special(c)
 	var eff: Dictionary = _powerups.effect_cells(board, c, sp, goals)
 	var ch: Dictionary = _powerups.expand_chain(board, eff, goals, {c: true})
@@ -68,6 +73,16 @@ func try_activate(c: Vector2i) -> Array:
 	activated.append_array(ch["activated"])
 	_apply_clear(events, ch["cells"], [], 0, activated, {}, 1)
 	_resolve(events, 1, [])
+
+
+## Tap su un power-up: lo attiva da solo e consuma 1 mossa. Stessa pipeline dello scambio (catene, cascate).
+func try_activate(c: Vector2i) -> Array:
+	var events: Array = []
+	if not can_activate(c):
+		return events
+	action_log.append({"type": "tap", "cell": c})
+	moves_left -= 1
+	_run_activation(events, c)
 	_finish_turn(events)
 	return events
 
@@ -81,9 +96,18 @@ func try_swap(a: Vector2i, b: Vector2i) -> Array:
 	moves_left -= 1
 	var sa: int = board.get_special(a)
 	var sb: int = board.get_special(b)
+	# un solo power-up (non sfera) scambiato con una tessera normale: si sposta e si attiva a destinazione
+	var move_a: bool = sa != SpecialType.NONE and sb == SpecialType.NONE and not SwapRules.is_colorlike(sa)
+	var move_b: bool = sb != SpecialType.NONE and sa == SpecialType.NONE and not SwapRules.is_colorlike(sb)
+	if move_a or move_b:
+		events.append({"type": "swap", "a": a, "b": b, "activation": false})
+		board.swap_tiles(a, b)
+		_run_activation(events, b if move_a else a)
+		_finish_turn(events)
+		return events
 	events.append({"type": "swap", "a": a, "b": b, "activation": SwapRules.is_activation(sa, sb)})
 	if SwapRules.is_activation(sa, sb):
-		var eff: Dictionary = _powerups.swap_effect(board, a, b, goals)
+		var eff: Dictionary = _powerups.swap_effect(board, a, b, goals, _salt())
 		var ch: Dictionary = _powerups.expand_chain(board, eff["cells"], goals, {a: true, b: true})
 		var activated: Array = []
 		var info: Dictionary = eff.get("info", {})
@@ -97,6 +121,11 @@ func try_swap(a: Vector2i, b: Vector2i) -> Array:
 			entry["cell"] = info["origin"]
 			entry["combo"] = info["kind"]
 			activated.append(entry)
+			# sfera + power-up: ogni tessera trasformata si attiva con il proprio effetto
+			for conv in info.get("converted", []):
+				var e2: Dictionary = conv.duplicate()
+				e2["convert"] = true
+				activated.append(e2)
 		activated.append_array(ch["activated"])
 		var stages: int = int(eff["stages"])
 		if stages > 1:
@@ -137,12 +166,12 @@ func _resolve(events: Array, start_cascade: int, hints: Array) -> void:
 
 
 ## Evento di attivazione per le animazioni: celle colpite (calcolate prima che il tabellone cambi)
-## e bersaglio del volante. Le combinazioni portano gia' i propri dati (campo "combo").
+## e bersaglio del volante. Combinazioni e tessere trasformate portano gia' i propri dati.
 func _activate_event(a: Dictionary) -> Dictionary:
 	var ev: Dictionary = {"type": "activate"}
 	for k in a.keys():
 		ev[k] = a[k]
-	if a.has("combo"):
+	if a.has("combo") or a.has("convert"):
 		return ev
 	var sp: int = int(a["special"])
 	if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V or sp == SpecialType.BOMB or sp == SpecialType.FLYING:
