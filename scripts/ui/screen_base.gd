@@ -196,15 +196,18 @@ func add_card(parent: Node = null, title: String = "", dark: bool = false) -> VB
 	return v
 
 
-## Riga: icona + testo (+ testo a destra).
+## Riga: icona + testo (+ testo a destra). Il testo a destra non va mai a capo (ha la larghezza che serve);
+## quello a sinistra occupa lo spazio restante e puo' andare a capo.
 func add_row(parent: Node, kind: String, text: String, right: String = "") -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	h.add_child(IconView.new(kind, 60.0))
-	var l := add_label(text, 36, false, h)
+	var l := add_label(text, 34, false, h)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if right != "":
-		add_label(right, 36, false, h)
+		var rl := add_label(right, 34, false, h)
+		rl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	parent.add_child(h)
 	return h
 

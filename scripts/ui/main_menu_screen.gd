@@ -28,8 +28,11 @@ func build() -> void:
 	left.add_child(mc)
 	var mascot := TileView.new()
 	mascot.custom_minimum_size = Vector2(330, 330)
-	mascot.set_tile(1, SpecialType.GOLDEN if ctx.rewards.golden_active(ctx.profile) else 0)
+	mascot.set_tile(1, 0) # la mascotte e' sempre il criceto; il power-up dorato non e' una tessera colorata
 	mc.add_child(mascot)
+	if ctx.rewards.golden_active(ctx.profile):
+		var gl: Label = add_label("Criceto Dorato attivo", 34, true, left)
+		UiKit.outline(gl, 34, Color("#ffe27a"), Color("#8a4a12"), 8)
 	if is_inside_tree():
 		var tw := create_tween().set_loops()
 		tw.tween_property(mascot, "scale", Vector2(1.07, 1.07), 0.9).set_trans(Tween.TRANS_SINE)
