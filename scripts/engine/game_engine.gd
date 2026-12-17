@@ -2,7 +2,7 @@ class_name GameEngine
 extends RefCounted
 ## Orchestratore: scambio, match, power-up, ostacoli, cascate, obiettivi, mosse, shuffle, vittoria/sconfitta.
 ## Restituisce eventi (Dictionary), nessuna dipendenza dalla grafica.
-## Eventi: swap, rejected, activate{cell,special}, mega_blast{stage}, clear{cells,cascade},
+## Eventi: swap, rejected, activate{cell,special[,targets,target]}, mega_blast{stage}, clear{cells,cascade},
 ## obstacle{cell,kind,hp}, goal{key,remaining}, special_spawn{cell,special}, fall{moves},
 ## spawn{spawns}, shuffle{ok,tiles}, win, lose
 ## goals: chiavi int = colore, chiavi String = ostacolo ("crate","color_crate","cage","carpet").
@@ -128,9 +128,26 @@ func _resolve(events: Array, start_cascade: int, hints: Array) -> void:
 		h = []
 
 
+func _activate_event(a: Dictionary) -> Dictionary:
+	var ev: Dictionary = {"type": "activate", "cell": a["cell"], "special": a["special"]}
+	var sp: int = int(a["special"])
+	# per l'animazione: celle colpite (calcolate prima che il tabellone cambi) e bersaglio del volante
+	if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V or sp == SpecialType.BOMB or sp == SpecialType.FLYING:
+		var tg: Dictionary = _powerups.effect_cells(board, a["cell"], sp, goals)
+		ev["targets"] = tg.keys()
+		if sp == SpecialType.FLYING:
+			var origin: Vector2i = a["cell"]
+			ev["target"] = Vector2i(-1, -1)
+			for k in tg.keys():
+				var kc: Vector2i = k
+				if absi(kc.x - origin.x) + absi(kc.y - origin.y) > 1:
+					ev["target"] = kc
+	return ev
+
+
 func _apply_clear(events: Array, cells: Dictionary, spawns: Array, cascade: int, activated: Array, matched: Dictionary, hits: int) -> void:
 	for a in activated:
-		events.append({"type": "activate", "cell": a["cell"], "special": a["special"]})
+		events.append(_activate_event(a))
 	var damage: Dictionary = {}
 	var cleared: Array = []
 	for c in cells.keys():
