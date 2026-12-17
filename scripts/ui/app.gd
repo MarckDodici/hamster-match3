@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_child(audio)
 	ctx.audio = audio
 	ctx.apply_settings()
+	add_child(DragScroll.new()) # scorrimento a trascinamento anche sopra pulsanti e riquadri
 	go("main_menu")
 
 
