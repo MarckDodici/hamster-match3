@@ -2,7 +2,7 @@ class_name GameEngine
 extends RefCounted
 ## Orchestratore: scambio, match, power-up, ostacoli, cascate, obiettivi, mosse, shuffle, vittoria/sconfitta.
 ## Restituisce eventi (Dictionary), nessuna dipendenza dalla grafica.
-## Eventi: swap, rejected, activate{cell,special[,targets,target]}, mega_blast{stage}, clear{cells,cascade},
+## Eventi: swap, rejected, activate{cell,special[,targets,target,combo,...]}, mega_blast{stage}, clear{cells,cascade},
 ## obstacle{cell,kind,hp}, goal{key,remaining}, special_spawn{cell,special}, fall{moves},
 ## spawn{spawns}, shuffle{ok,tiles}, win, lose
 ## goals: chiavi int = colore, chiavi String = ostacolo ("crate","color_crate","cage","carpet").
@@ -86,9 +86,17 @@ func try_swap(a: Vector2i, b: Vector2i) -> Array:
 		var eff: Dictionary = _powerups.swap_effect(board, a, b, goals)
 		var ch: Dictionary = _powerups.expand_chain(board, eff["cells"], goals, {a: true, b: true})
 		var activated: Array = []
-		for c in [a, b]:
-			if board.get_special(c) != SpecialType.NONE:
-				activated.append({"cell": c, "special": board.get_special(c)})
+		var info: Dictionary = eff.get("info", {})
+		if info.is_empty():
+			for c in [a, b]:
+				if board.get_special(c) != SpecialType.NONE:
+					activated.append({"cell": c, "special": board.get_special(c)})
+		else:
+			# combinazione: un solo evento che descrive l'effetto (per le animazioni)
+			var entry: Dictionary = info.duplicate()
+			entry["cell"] = info["origin"]
+			entry["combo"] = info["kind"]
+			activated.append(entry)
 		activated.append_array(ch["activated"])
 		var stages: int = int(eff["stages"])
 		if stages > 1:
@@ -128,10 +136,15 @@ func _resolve(events: Array, start_cascade: int, hints: Array) -> void:
 		h = []
 
 
+## Evento di attivazione per le animazioni: celle colpite (calcolate prima che il tabellone cambi)
+## e bersaglio del volante. Le combinazioni portano gia' i propri dati (campo "combo").
 func _activate_event(a: Dictionary) -> Dictionary:
-	var ev: Dictionary = {"type": "activate", "cell": a["cell"], "special": a["special"]}
+	var ev: Dictionary = {"type": "activate"}
+	for k in a.keys():
+		ev[k] = a[k]
+	if a.has("combo"):
+		return ev
 	var sp: int = int(a["special"])
-	# per l'animazione: celle colpite (calcolate prima che il tabellone cambi) e bersaglio del volante
 	if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V or sp == SpecialType.BOMB or sp == SpecialType.FLYING:
 		var tg: Dictionary = _powerups.effect_cells(board, a["cell"], sp, goals)
 		ev["targets"] = tg.keys()

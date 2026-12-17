@@ -5,6 +5,8 @@ extends RefCounted
 ## - Bomba: onda d'urto che si allarga e illumina l'area colpita.
 ## - Volante: vola ad arco verso il bersaglio (con mirino) e colpisce anche le tessere vicine.
 ## - Criceto speciale/dorato: raggi colorati verso tutte le tessere che elimina.
+## Combinazioni (campo "combo" dell'evento): 3 volanti, croce di razzi, bomba grande, croce spessa,
+## volante che porta un razzo/bomba, sfere doppie.
 
 const T_ROCKET := 0.38
 const T_BOMB := 0.42
@@ -36,7 +38,7 @@ static func play_run(view: BoardView, run: Array, clear_cells: Array) -> void:
 	var k: int = 0
 	for ev in run:
 		var delay: float = minf(float(k) * 0.14, 0.7)
-		total = maxf(total, _duration(int(ev["special"])) + delay)
+		total = maxf(total, _duration(ev) + delay)
 		if delay <= 0.0:
 			_launch(view, ev, clear_cells)
 		else:
@@ -45,7 +47,17 @@ static func play_run(view: BoardView, run: Array, clear_cells: Array) -> void:
 	await view.get_tree().create_timer(total).timeout
 
 
-static func _duration(sp: int) -> float:
+static func _duration(ev: Dictionary) -> float:
+	var combo: String = str(ev.get("combo", ""))
+	if combo == "planes":
+		return T_PLANE + 0.45
+	if combo == "plane_carry":
+		return T_PLANE + 0.55
+	if combo == "bomb_big":
+		return T_BOMB + 0.25
+	if combo != "":
+		return T_COLOR + 0.2
+	var sp: int = int(ev["special"])
 	if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V:
 		return T_ROCKET + 0.1
 	if sp == SpecialType.BOMB:
@@ -58,16 +70,60 @@ static func _duration(sp: int) -> float:
 static func _launch(view: BoardView, ev: Dictionary, clear_cells: Array) -> void:
 	if not is_instance_valid(view) or view.engine == null:
 		return
-	var sp: int = int(ev["special"])
 	view.ctx.play("special")
 	view.ctx.haptic(30)
 	_hide_origin(view, ev["cell"])
+	var combo: String = str(ev.get("combo", ""))
+	if combo == "":
+		_effect(view, ev, clear_cells)
+	elif combo == "planes":
+		var k: int = 0
+		for t in ev.get("targets", []):
+			_flash(view, t, 0.0, Color(1, 1, 1, 0.8))
+		for f in ev.get("flyers", []):
+			_fly(view, ev["cell"], f, 0.14 * float(k), {})
+			k += 1
+	elif combo == "plane_carry":
+		for t in ev.get("targets", []):
+			_flash(view, t, 0.0, Color(1, 1, 1, 0.8))
+		var target: Vector2i = ev.get("target", Vector2i(-1, -1))
+		if target.x >= 0:
+			_fly(view, ev["cell"], target, 0.0, {"cell": target, "special": int(ev["carry"]), "targets": ev.get("carry_targets", [])})
+	elif combo == "cross":
+		var c: Vector2i = ev["cell"]
+		_rocket(view, c, SpecialType.ROCKET_H, ev.get("targets", []), true)
+		_rocket(view, c, SpecialType.ROCKET_V, [], false)
+	elif combo == "cross3":
+		var c3: Vector2i = ev["cell"]
+		for d in [-1, 0, 1]:
+			var ch := Vector2i(c3.x, c3.y + d)
+			var cv := Vector2i(c3.x + d, c3.y)
+			if view.engine.board.is_active(ch):
+				_rocket(view, ch, SpecialType.ROCKET_H, ev.get("targets", []) if d == 0 else [], d == 0)
+			if view.engine.board.is_active(cv):
+				_rocket(view, cv, SpecialType.ROCKET_V, [], false)
+	elif combo == "bomb_big":
+		_bomb(view, ev)
+		_shake(view, 12.0)
+	else: # sfere doppie (color2, color3, golden2)
+		_color_ball(view, ev, clear_cells)
+
+
+## Effetto di un singolo power-up (usato anche dal volante che lo porta a destinazione).
+static func _effect(view: BoardView, ev: Dictionary, clear_cells: Array) -> void:
+	var sp: int = int(ev["special"])
 	if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V:
-		_rocket(view, ev)
+		_rocket(view, ev["cell"], sp, ev.get("targets", []), true)
 	elif sp == SpecialType.BOMB:
 		_bomb(view, ev)
 	elif sp == SpecialType.FLYING:
-		_plane(view, ev)
+		var target: Vector2i = ev.get("target", Vector2i(-1, -1))
+		for t in ev.get("targets", []):
+			var tc: Vector2i = t
+			if tc != target:
+				_flash(view, tc, 0.0, Color(1, 1, 1, 0.8))
+		if target.x >= 0:
+			_fly(view, ev["cell"], target, 0.0, {})
 	else:
 		_color_ball(view, ev, clear_cells)
 
@@ -125,9 +181,9 @@ static func _sprite(view: BoardView, special: int, at: Vector2) -> TileView:
 
 
 # ---------------- razzo ----------------
-static func _rocket(view: BoardView, ev: Dictionary) -> void:
-	var c: Vector2i = ev["cell"]
-	var horizontal: bool = int(ev["special"]) == SpecialType.ROCKET_H
+## Due razzi partono dalla cella c (special = ROCKET_H o ROCKET_V). flash: illumina le celle in targets.
+static func _rocket(view: BoardView, c: Vector2i, special: int, targets: Array, flash: bool) -> void:
+	var horizontal: bool = special == SpecialType.ROCKET_H
 	var b: BoardState = view.engine.board
 	var origin: Vector2 = view.cell_center(c)
 	var px: float = view.cell_px
@@ -139,7 +195,7 @@ static func _rocket(view: BoardView, ev: Dictionary) -> void:
 		else:
 			steps = c.y if d.y < 0.0 else (b.rows - 1 - c.y)
 		var dist: float = (float(steps) + 0.9) * px
-		var spr: TileView = _sprite(view, int(ev["special"]), origin)
+		var spr: TileView = _sprite(view, special, origin)
 		if (horizontal and d.x < 0.0) or ((not horizontal) and d.y > 0.0):
 			spr.rotation = PI
 		var flame := CPUParticles2D.new()
@@ -160,11 +216,13 @@ static func _rocket(view: BoardView, ev: Dictionary) -> void:
 		var tw: Tween = view.create_tween()
 		tw.tween_property(spr, "position", spr.position + d * dist, T_ROCKET).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(spr.queue_free)
+	if not flash:
+		return
 	# ogni tessera lungo la linea si illumina quando il razzo passa
-	for t in ev.get("targets", []):
+	var span: float = float(maxi(1, (b.cols if horizontal else b.rows) / 2))
+	for t in targets:
 		var tc: Vector2i = t
 		var dd: int = absi(tc.x - c.x) + absi(tc.y - c.y)
-		var span: float = float(maxi(1, (b.cols if horizontal else b.rows) / 2))
 		_flash(view, tc, T_ROCKET * minf(1.0, float(dd) / span))
 
 
@@ -194,17 +252,19 @@ static func _bomb(view: BoardView, ev: Dictionary) -> void:
 
 
 # ---------------- volante ----------------
-static func _plane(view: BoardView, ev: Dictionary) -> void:
-	var c: Vector2i = ev["cell"]
-	var origin: Vector2 = view.cell_center(c)
-	var target: Vector2i = ev.get("target", Vector2i(-1, -1))
-	for t in ev.get("targets", []):
-		var tc: Vector2i = t
-		if tc != target:
-			_flash(view, tc, 0.0, Color(1, 1, 1, 0.8))
-	if target.x < 0:
+## Un volante parte da from_cell verso target (dopo delay); all'arrivo puo' scatenare l'effetto carry (ev di un altro power-up).
+static func _fly(view: BoardView, from_cell: Vector2i, target: Vector2i, delay: float, carry: Dictionary) -> void:
+	if delay <= 0.0:
+		_fly_now(view, from_cell, target, carry)
+	else:
+		view.get_tree().create_timer(delay).timeout.connect(func() -> void: _fly_now(view, from_cell, target, carry))
+
+
+static func _fly_now(view: BoardView, from_cell: Vector2i, target: Vector2i, carry: Dictionary) -> void:
+	if not is_instance_valid(view) or view.engine == null:
 		return
 	var px: float = view.cell_px
+	var origin: Vector2 = view.cell_center(from_cell)
 	var to: Vector2 = view.cell_center(target)
 	var spr: TileView = _sprite(view, SpecialType.FLYING, origin)
 	# linea guida e mirino sul bersaglio
@@ -224,10 +284,12 @@ static func _plane(view: BoardView, ev: Dictionary) -> void:
 	var at: Tween = view.create_tween().set_parallel(true)
 	at.tween_property(aim, "radius", px * 0.42, T_PLANE)
 	at.chain().tween_callback(aim.queue_free)
-	var ctrl: Vector2 = (origin + to) / 2.0 + Vector2(0, -px * 1.6)
+	# arco: ogni volante curva un po' diversamente in base alla direzione
+	var side: float = -1.0 if to.x >= origin.x else 1.0
+	var ctrl: Vector2 = (origin + to) / 2.0 + Vector2(side * px * 0.6, -px * 1.6)
 	var tw: Tween = view.create_tween()
 	tw.tween_method(func(f: float) -> void: _plane_step(f, spr, origin, ctrl, to), 0.0, 1.0, T_PLANE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_callback(func() -> void: _plane_land(view, spr, target, to))
+	tw.tween_callback(func() -> void: _plane_land(view, spr, target, to, carry))
 
 
 static func _plane_step(f: float, spr: TileView, origin: Vector2, ctrl: Vector2, to: Vector2) -> void:
@@ -242,16 +304,18 @@ static func _plane_step(f: float, spr: TileView, origin: Vector2, ctrl: Vector2,
 	spr.scale = Vector2.ONE * (1.0 + 0.3 * sin(f * PI))
 
 
-static func _plane_land(view: BoardView, spr: TileView, target: Vector2i, to: Vector2) -> void:
+static func _plane_land(view: BoardView, spr: TileView, target: Vector2i, to: Vector2, carry: Dictionary) -> void:
 	if is_instance_valid(spr):
 		spr.queue_free()
 	if not is_instance_valid(view):
 		return
 	_flash(view, target, 0.0, Color(1, 0.5, 0.4, 0.9))
 	view._burst(to, Color("#ffd93d"), 20, 380.0)
+	if not carry.is_empty():
+		_effect(view, carry, [])
 
 
-# ---------------- criceto speciale / dorato ----------------
+# ---------------- criceto speciale / dorato (e sfere doppie) ----------------
 static func _color_ball(view: BoardView, ev: Dictionary, clear_cells: Array) -> void:
 	var c: Vector2i = ev["cell"]
 	var origin: Vector2 = view.cell_center(c)
