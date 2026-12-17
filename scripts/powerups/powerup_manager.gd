@@ -2,6 +2,7 @@ class_name PowerUpManager
 extends RefCounted
 ## Creazione ed effetti dei power-up (solo logica: restituisce celle, mai grafica).
 ## Priorita' forme: 5 in linea > T/L > 4 in linea > 2x2.
+## I power-up NON hanno colore (tessera BoardState.ANY): non entrano nei match, si attivano con tap o scambio.
 
 var bomb_radius: int = 2
 var bomb_combo_radius: int = 3
@@ -42,7 +43,7 @@ func classify(group: Dictionary) -> int:
 	return SpecialType.NONE
 
 
-## {} se nessun power-up; altrimenti {"cell", "special", "color"}.
+## {} se nessun power-up; altrimenti {"cell", "special", "color"}. Il power-up e' sempre senza colore.
 func spawn_plan(board: BoardState, group: Dictionary, hints: Array, golden_active: bool) -> Dictionary:
 	var sp: int = classify(group)
 	if sp == SpecialType.NONE:
@@ -61,8 +62,7 @@ func spawn_plan(board: BoardState, group: Dictionary, hints: Array, golden_activ
 		if candidates.has(h):
 			chosen = h
 			break
-	var color: int = BoardState.ANY if SwapRules.is_colorlike(sp) else int(group["color"])
-	return {"cell": chosen, "special": sp, "color": color}
+	return {"cell": chosen, "special": sp, "color": BoardState.ANY}
 
 
 ## Celle colpite da un singolo power-up (incluso quello stesso). Dictionary usato come insieme.
@@ -109,9 +109,12 @@ func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary)
 		var bomb_sp: int = sa if cl_a else sb
 		var other_sp: int = board.get_special(other)
 		var oc: int = board.get_tile(other)
-		var colors: Array = [oc]
+		if oc < 0: # power-up senza colore: si usa il colore piu' comune del tabellone
+			var common: Array = _most_common_colors(board, 1, [])
+			oc = int(common[0]) if not common.is_empty() else BoardState.EMPTY
+		var colors: Array = [oc] if oc >= 0 else []
 		if bomb_sp == SpecialType.GOLDEN:
-			colors.append_array(_most_common_colors(board, 1, [oc]))
+			colors.append_array(_most_common_colors(board, 1, colors))
 		for c in _cells_of_colors(board, colors):
 			if other_sp == SpecialType.NONE:
 				out[c] = true
