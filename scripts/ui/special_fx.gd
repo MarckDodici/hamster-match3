@@ -6,12 +6,13 @@ extends RefCounted
 ## - Volante: vola ad arco verso il bersaglio (con mirino) e colpisce anche le tessere vicine.
 ## - Criceto speciale/dorato: raggi colorati verso tutte le tessere che elimina.
 ## Combinazioni (campo "combo" dell'evento): 3 volanti, croce di razzi, bomba grande, croce spessa,
-## volante che porta un razzo/bomba, sfere doppie.
+## volante che porta un razzo/bomba, sfere doppie, sfera + power-up (le tessere si trasformano e si attivano).
 
 const T_ROCKET := 0.38
 const T_BOMB := 0.42
 const T_PLANE := 0.55
 const T_COLOR := 0.5
+const T_MORPH := 0.4
 
 
 ## Cerchio che si espande/restringe (onda d'urto, mirino).
@@ -34,6 +35,14 @@ class Ring extends Node2D:
 ## Anima un gruppo di attivazioni consecutive (catena) e attende la fine.
 ## clear_cells: celle eliminate subito dopo (servono ai raggi del criceto speciale).
 static func play_run(view: BoardView, run: Array, clear_cells: Array) -> void:
+	# sfera + power-up: prima le tessere del colore si trasformano nel power-up, poi si attivano
+	var converts: Array = []
+	for ev in run:
+		if ev.get("convert", false):
+			converts.append(ev)
+	if not converts.is_empty():
+		_morph(view, converts)
+		await view.get_tree().create_timer(T_MORPH).timeout
 	var total: float = 0.0
 	var k: int = 0
 	for ev in run:
@@ -45,6 +54,16 @@ static func play_run(view: BoardView, run: Array, clear_cells: Array) -> void:
 			view.get_tree().create_timer(delay).timeout.connect(func() -> void: _launch(view, ev, clear_cells))
 		k += 1
 	await view.get_tree().create_timer(total).timeout
+
+
+static func _morph(view: BoardView, converts: Array) -> void:
+	for ev in converts:
+		var c: Vector2i = ev["cell"]
+		var v: Variant = view.tile_views.get(c)
+		if v != null and is_instance_valid(v):
+			v.set_tile(BoardState.ANY, int(ev["special"]))
+			v.scale = Vector2(1.3, 1.3)
+		_flash(view, c, 0.0, Color(1, 0.95, 0.6, 0.9))
 
 
 static func _duration(ev: Dictionary) -> float:
@@ -105,7 +124,13 @@ static func _launch(view: BoardView, ev: Dictionary, clear_cells: Array) -> void
 	elif combo == "bomb_big":
 		_bomb(view, ev)
 		_shake(view, 12.0)
-	else: # sfere doppie (color2, color3, golden2)
+	elif combo == "transform":
+		# la sfera lancia raggi verso le tessere che si trasformano
+		var conv_cells: Array = []
+		for cvd in ev.get("converted", []):
+			conv_cells.append(cvd["cell"])
+		_color_ball(view, ev, conv_cells)
+	else: # sfere doppie (color2, golden2)
 		_color_ball(view, ev, clear_cells)
 
 
