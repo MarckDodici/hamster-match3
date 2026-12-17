@@ -7,9 +7,10 @@ static func is_colorlike(sp: int) -> bool:
 	return sp == SpecialType.COLOR_BOMB or sp == SpecialType.GOLDEN
 
 
-## Scambio che attiva power-up invece di cercare match.
+## Scambio che coinvolge almeno un power-up: i power-up si spostano liberamente (anche senza match)
+## e l'effetto parte dalla posizione di destinazione; due power-up si combinano.
 static func is_activation(sa: int, sb: int) -> bool:
-	return is_colorlike(sa) or is_colorlike(sb) or (sa != SpecialType.NONE and sb != SpecialType.NONE)
+	return sa != SpecialType.NONE or sb != SpecialType.NONE
 
 
 static func is_valid(board: BoardState, a: Vector2i, b: Vector2i, detector: MatchDetector) -> bool:

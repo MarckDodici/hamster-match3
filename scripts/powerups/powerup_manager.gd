@@ -4,23 +4,23 @@ extends RefCounted
 ## Priorita' forme: 5 in linea > T/L > 4 in linea > 2x2.
 ## I power-up NON hanno colore (tessera BoardState.ANY): non entrano nei match, si attivano con tap o scambio.
 ##
+## Bomba singola 3x3 (raggio 1); bomba + bomba 5x5 (raggio 2).
 ## Combinazioni (scambio di due power-up), "info" descrive l'effetto per le animazioni:
 ##  volante + volante      = 3 volanti su 3 bersagli diversi (+ croce attorno)
-##  volante + razzo/bomba  = il volante porta l'effetto sul bersaglio
+##  volante + razzo/bomba  = il volante porta l'effetto sul bersaglio (razzo volante / bomba volante)
 ##  razzo + razzo          = riga E colonna intere
-##  bomba + bomba          = esplosione grande (almeno 7x7)
-##  razzo + bomba          = croce spessa 3
-##  sfera + sfera          = 2 colori; sfera + dorata = 3 colori; dorata + dorata = tutto, due volte
+##  razzo + bomba          = croce spessa 3 (3 righe + 3 colonne di razzi)
+##  sfera + sfera          = 2 colori; dorata + dorata = tutto, due volte (la dorata sostituisce la normale)
+##  sfera + razzo/bomba/volante = le tessere del colore (dorata: 2 colori) diventano quel power-up e si attivano;
+##                           razzi con orientamento casuale (deterministico), volanti su bersagli diversi
 
-const BIG_BOMB_MIN_RADIUS := 3
-
-var bomb_radius: int = 2
-var bomb_combo_radius: int = 3
+var bomb_radius: int = 1
+var bomb_combo_radius: int = 2
 
 
 func _init(cfg: Dictionary = {}) -> void:
-	bomb_radius = int(cfg.get("bomb_radius", 2))
-	bomb_combo_radius = int(cfg.get("bomb_combo_radius", 3))
+	bomb_radius = int(cfg.get("bomb_radius", 1))
+	bomb_combo_radius = int(cfg.get("bomb_combo_radius", 2))
 
 
 static func from_file(path: String = "res://resources/configuration/powerups.json") -> PowerUpManager:
@@ -100,8 +100,9 @@ func effect_cells(board: BoardState, cell: Vector2i, special: int, goals: Dictio
 
 
 ## Effetto di uno scambio che attiva power-up. {"cells": set, "stages": int, "info": Dictionary}
-## info vuoto per gli scambi normali; altrimenti descrive la combinazione (kind, origin, special, ...).
-func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary) -> Dictionary:
+## info vuoto per gli scambi senza animazione dedicata; altrimenti descrive la combinazione.
+## salt: numero derivato dallo stato di gioco, rende deterministiche le scelte "casuali".
+func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary, salt: int = 0) -> Dictionary:
 	var sa: int = board.get_special(a)
 	var sb: int = board.get_special(b)
 	var cl_a: bool = SwapRules.is_colorlike(sa)
@@ -112,32 +113,36 @@ func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary)
 	var stages: int = 1
 	var info: Dictionary = {}
 	if cl_a and cl_b:
-		if sa == SpecialType.GOLDEN and sb == SpecialType.GOLDEN:
+		if sa == SpecialType.GOLDEN or sb == SpecialType.GOLDEN:
+			# dorata + dorata; la dorata sostituisce la normale (normale + dorata non esiste in partita)
 			for c in _all_cells(board):
 				out[c] = true
 			stages = 2
 			info = {"kind": "golden2", "origin": b, "special": SpecialType.GOLDEN}
 		else:
-			var n: int = 3 if (sa == SpecialType.GOLDEN or sb == SpecialType.GOLDEN) else 2
-			for c in _cells_of_colors(board, _most_common_colors(board, n, [])):
+			for c in _cells_of_colors(board, _most_common_colors(board, 2, [])):
 				out[c] = true
-			info = {"kind": "color3" if n == 3 else "color2", "origin": b, "special": sb}
+			info = {"kind": "color2", "origin": b, "special": sb}
 	elif cl_a or cl_b:
+		var ball: Vector2i = a if cl_a else b
 		var other: Vector2i = b if cl_a else a
 		var bomb_sp: int = sa if cl_a else sb
 		var other_sp: int = board.get_special(other)
 		var oc: int = board.get_tile(other)
-		if oc < 0: # power-up senza colore: si usa il colore piu' comune del tabellone
-			var common: Array = _most_common_colors(board, 1, [])
-			oc = int(common[0]) if not common.is_empty() else BoardState.EMPTY
-		var colors: Array = [oc] if oc >= 0 else []
+		var colors: Array
+		if oc >= 0:
+			colors = [oc]
+		else: # power-up senza colore: si usa il colore piu' comune del tabellone
+			colors = _most_common_colors(board, 1, [])
 		if bomb_sp == SpecialType.GOLDEN:
 			colors.append_array(_most_common_colors(board, 1, colors))
-		for c in _cells_of_colors(board, colors):
-			if other_sp == SpecialType.NONE:
+		if other_sp == SpecialType.NONE:
+			for c in _cells_of_colors(board, colors):
 				out[c] = true
-			else:
-				out.merge(effect_cells(board, c, other_sp, goals))
+		else:
+			var tr: Dictionary = _transform(board, colors, other_sp, goals, salt)
+			out.merge(tr["cells"])
+			info = {"kind": "transform", "origin": ball, "special": bomb_sp, "converted": tr["converted"]}
 	else:
 		var cb: Dictionary = _combo(board, sa, sb, a, b, goals)
 		out.merge(cb["cells"])
@@ -171,6 +176,40 @@ func expand_chain(board: BoardState, cells: Dictionary, goals: Dictionary, done:
 	return {"cells": result, "activated": activated}
 
 
+## Sfera + razzo/bomba/volante: le tessere dei colori indicati diventano quel power-up e si attivano.
+## Razzi con orientamento casuale (rng seminato da salt: riproducibile); ogni volante ha un bersaglio
+## diverso (ostacoli necessari, poi tessere obiettivo, poi casuale: i volanti in piu' colpiscono a caso).
+## Ritorna {"cells": set, "converted": [{"cell", "special", "targets"[, "target"]}]}
+func _transform(board: BoardState, colors: Array, other_sp: int, goals: Dictionary, salt: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = salt + 104729
+	var cells: Array = _cells_of_colors(board, colors)
+	var out: Dictionary = {}
+	for c in cells:
+		out[c] = true
+	var converted: Array = []
+	for c in cells:
+		var sp: int = other_sp
+		if sp == SpecialType.ROCKET_H or sp == SpecialType.ROCKET_V:
+			sp = SpecialType.ROCKET_H if rng.randi() % 2 == 0 else SpecialType.ROCKET_V
+		var ev: Dictionary = {"cell": c, "special": sp}
+		if sp == SpecialType.FLYING:
+			var t: Vector2i = _flying_target(board, out, goals, rng)
+			var tg: Array = [c]
+			ev["target"] = Vector2i(-1, -1)
+			if t.x >= 0:
+				out[t] = true
+				tg.append(t)
+				ev["target"] = t
+			ev["targets"] = tg
+		else:
+			var eff: Dictionary = effect_cells(board, c, sp, goals)
+			out.merge(eff)
+			ev["targets"] = eff.keys()
+		converted.append(ev)
+	return {"cells": out, "converted": converted}
+
+
 ## Combinazione di due power-up non-sfera. {"cells": set, "info": Dictionary}
 func _combo(board: BoardState, sa: int, sb: int, a: Vector2i, b: Vector2i, goals: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
@@ -193,6 +232,7 @@ func _combo(board: BoardState, sa: int, sb: int, a: Vector2i, b: Vector2i, goals
 					flyers.append(t2)
 			info = {"kind": "planes", "origin": b, "special": SpecialType.FLYING, "targets": plus.keys(), "flyers": flyers}
 		else:
+			# razzo volante / bomba volante: raggiunge il bersaglio e li' si attiva (orientamento originale)
 			var t: Vector2i = _flying_target(board, out, goals)
 			var carry_cells: Array = []
 			if t.x >= 0:
@@ -206,10 +246,10 @@ func _combo(board: BoardState, sa: int, sb: int, a: Vector2i, b: Vector2i, goals
 		out.merge(effect_cells(board, b, SpecialType.ROCKET_V, goals))
 		info = {"kind": "cross", "origin": b, "special": SpecialType.ROCKET_H, "targets": out.keys()}
 	elif sa == SpecialType.BOMB and sb == SpecialType.BOMB:
-		var rad: int = maxi(maxi(bomb_combo_radius, bomb_radius + 1), BIG_BOMB_MIN_RADIUS)
+		var rad: int = maxi(bomb_combo_radius, bomb_radius + 1)
 		_add_box(board, out, b, rad)
 		info = {"kind": "bomb_big", "origin": b, "special": SpecialType.BOMB, "targets": out.keys(), "radius": rad}
-	else: # razzo + bomba: croce spessa 3
+	else: # razzo + bomba: formazione 3x3 di razzi (3 righe + 3 colonne) centrata sul punto di combinazione
 		for d in [-1, 0, 1]:
 			for x in board.cols:
 				_add(board, out, Vector2i(x, b.y + d))
@@ -246,14 +286,15 @@ func _all_cells(board: BoardState) -> Array:
 	return cells
 
 
-func _flying_target(board: BoardState, exclude: Dictionary, goals: Dictionary) -> Vector2i:
-	# priorita': ostacoli che sono obiettivo, poi tessere di un colore obiettivo
+## Bersaglio del volante: 1) ostacoli necessari al livello, 2) tessere dei colori obiettivo,
+## 3) qualsiasi altra tessera (con rng: casuale; senza: la prima). exclude = celle gia' colpite o prenotate.
+func _flying_target(board: BoardState, exclude: Dictionary, goals: Dictionary, rng: RandomNumberGenerator = null) -> Vector2i:
 	for y in board.rows:
 		for x in board.cols:
 			var oc := Vector2i(x, y)
 			if not exclude.has(oc) and board.is_blocked(oc) and goals.get(ObstacleType.name_of(board.get_obstacle(oc)), 0) > 0:
 				return oc
-	var fallback := Vector2i(-1, -1)
+	var others: Array = []
 	for y in board.rows:
 		for x in board.cols:
 			var c := Vector2i(x, y)
@@ -262,9 +303,12 @@ func _flying_target(board: BoardState, exclude: Dictionary, goals: Dictionary) -
 				continue
 			if goals.get(t, 0) > 0:
 				return c
-			if fallback.x < 0:
-				fallback = c
-	return fallback
+			others.append(c)
+	if others.is_empty():
+		return Vector2i(-1, -1)
+	if rng != null:
+		return others[rng.randi() % others.size()]
+	return others[0]
 
 
 func _most_common_colors(board: BoardState, n: int, exclude: Array) -> Array:
