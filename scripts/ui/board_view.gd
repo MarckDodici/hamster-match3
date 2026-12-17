@@ -3,6 +3,7 @@ extends Control
 ## Vista della griglia: crea le tessere, gestisce swipe/tap e anima gli eventi del motore.
 ## Il motore e' gia' nello stato finale: le animazioni seguono gli eventi e alla fine la vista viene
 ## riallineata (sync() completo solo se necessario, altrimenti normalizzazione leggera: niente sfarfallio).
+## Le attivazioni dei power-up sono animate da SpecialFx (mostrano cosa colpiscono).
 
 signal swipe_requested(a: Vector2i, b: Vector2i)
 signal cell_tapped(cell: Vector2i)
@@ -158,6 +159,7 @@ func _normalize() -> void:
 			var v: TileView = dict[c]
 			v.position = cell_pos(c)
 			v.scale = Vector2.ONE
+			v.rotation = 0.0
 			v.modulate.a = 1.0
 
 
@@ -236,14 +238,30 @@ func clear_selection() -> void:
 # ---------------- animazioni ----------------
 func play(events: Array) -> void:
 	busy = true
-	for ev in events:
+	var i: int = 0
+	while i < events.size():
+		var ev: Dictionary = events[i]
 		var t: String = ev["type"]
+		if t == "activate":
+			# attivazioni consecutive (catena) animate insieme; le celle del clear successivo servono ai raggi
+			var run: Array = []
+			var j: int = i
+			while j < events.size() and events[j]["type"] == "activate":
+				run.append(events[j])
+				j += 1
+			var clear_cells: Array = []
+			var k: int = j
+			while k < events.size() and events[k]["type"] == "mega_blast":
+				k += 1
+			if k < events.size() and events[k]["type"] == "clear":
+				clear_cells = events[k]["cells"]
+			await SpecialFx.play_run(self, run, clear_cells)
+			i = j
+			continue
 		if t == "swap":
 			await _anim_swap(ev)
 		elif t == "rejected":
 			await _anim_reject(ev)
-		elif t == "activate":
-			_anim_activate(ev)
 		elif t == "mega_blast":
 			await _anim_mega(int(ev["stage"]))
 		elif t == "clear":
@@ -258,6 +276,7 @@ func play(events: Array) -> void:
 			await _anim_spawn(ev["spawns"])
 		elif t == "shuffle":
 			await _anim_shuffle()
+		i += 1
 	if _resync_pending or _needs_sync():
 		sync()
 	else:
@@ -317,31 +336,6 @@ func _anim_reject(ev: Dictionary) -> void:
 	tw.tween_property(v, "position", home + dir, 0.06)
 	tw.tween_property(v, "position", home, 0.08)
 	await tw.finished
-
-
-func _anim_activate(ev: Dictionary) -> void:
-	var c: Vector2i = ev["cell"]
-	var sp: int = int(ev["special"])
-	ctx.play("special")
-	ctx.haptic(30)
-	if sp == SpecialType.ROCKET_H:
-		_line_flash(Rect2(origin.x, cell_pos(c).y, cell_px * float(engine.board.cols), cell_px))
-	elif sp == SpecialType.ROCKET_V:
-		_line_flash(Rect2(cell_pos(c).x, origin.y, cell_px, cell_px * float(engine.board.rows)))
-	var gold: Color = Color("#ffd93d")
-	_burst(cell_center(c), gold if sp >= SpecialType.COLOR_BOMB else Color.WHITE, 24 if sp == SpecialType.BOMB else 14, 360.0)
-
-
-func _line_flash(r: Rect2) -> void:
-	var cr := ColorRect.new()
-	cr.color = Color(1, 1, 1, 0.8)
-	cr.position = r.position
-	cr.size = r.size
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.add_child(cr)
-	var tw := create_tween()
-	tw.tween_property(cr, "modulate:a", 0.0, 0.3)
-	tw.finished.connect(cr.queue_free)
 
 
 func _anim_mega(stage: int) -> void:
@@ -414,16 +408,17 @@ func _anim_obstacle(ev: Dictionary) -> void:
 		await tw2.finished
 
 
+## Nascita di un power-up: la tessera diventa un oggetto senza colore con un "pop" e una piccola esplosione.
 func _anim_special_spawn(ev: Dictionary) -> void:
 	var c: Vector2i = ev["cell"]
 	var v: TileView = tile_views.get(c)
 	if v == null:
 		return
 	ctx.play("special")
-	var sp: int = int(ev["special"])
-	v.set_tile(BoardState.ANY if SwapRules.is_colorlike(sp) else v.color_idx, sp)
+	v.set_tile(BoardState.ANY, int(ev["special"]))
+	_burst(cell_center(c), Color("#fff3b0"), 14, 300.0)
 	var tw := create_tween()
-	tw.tween_property(v, "scale", Vector2(1.4, 1.4), 0.1)
+	tw.tween_property(v, "scale", Vector2(1.45, 1.45), 0.1)
 	tw.tween_property(v, "scale", Vector2.ONE, 0.12)
 
 
