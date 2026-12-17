@@ -3,6 +3,16 @@ extends RefCounted
 ## Creazione ed effetti dei power-up (solo logica: restituisce celle, mai grafica).
 ## Priorita' forme: 5 in linea > T/L > 4 in linea > 2x2.
 ## I power-up NON hanno colore (tessera BoardState.ANY): non entrano nei match, si attivano con tap o scambio.
+##
+## Combinazioni (scambio di due power-up), "info" descrive l'effetto per le animazioni:
+##  volante + volante      = 3 volanti su 3 bersagli diversi (+ croce attorno)
+##  volante + razzo/bomba  = il volante porta l'effetto sul bersaglio
+##  razzo + razzo          = riga E colonna intere
+##  bomba + bomba          = esplosione grande (almeno 7x7)
+##  razzo + bomba          = croce spessa 3
+##  sfera + sfera          = 2 colori; sfera + dorata = 3 colori; dorata + dorata = tutto, due volte
+
+const BIG_BOMB_MIN_RADIUS := 3
 
 var bomb_radius: int = 2
 var bomb_combo_radius: int = 3
@@ -89,7 +99,8 @@ func effect_cells(board: BoardState, cell: Vector2i, special: int, goals: Dictio
 	return out
 
 
-## Effetto di uno scambio che attiva power-up. {"cells": set, "stages": int}
+## Effetto di uno scambio che attiva power-up. {"cells": set, "stages": int, "info": Dictionary}
+## info vuoto per gli scambi normali; altrimenti descrive la combinazione (kind, origin, special, ...).
 func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary) -> Dictionary:
 	var sa: int = board.get_special(a)
 	var sb: int = board.get_special(b)
@@ -99,11 +110,18 @@ func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary)
 	_add(board, out, a)
 	_add(board, out, b)
 	var stages: int = 1
+	var info: Dictionary = {}
 	if cl_a and cl_b:
-		for c in _all_cells(board):
-			out[c] = true
 		if sa == SpecialType.GOLDEN and sb == SpecialType.GOLDEN:
+			for c in _all_cells(board):
+				out[c] = true
 			stages = 2
+			info = {"kind": "golden2", "origin": b, "special": SpecialType.GOLDEN}
+		else:
+			var n: int = 3 if (sa == SpecialType.GOLDEN or sb == SpecialType.GOLDEN) else 2
+			for c in _cells_of_colors(board, _most_common_colors(board, n, [])):
+				out[c] = true
+			info = {"kind": "color3" if n == 3 else "color2", "origin": b, "special": sb}
 	elif cl_a or cl_b:
 		var other: Vector2i = b if cl_a else a
 		var bomb_sp: int = sa if cl_a else sb
@@ -121,8 +139,10 @@ func swap_effect(board: BoardState, a: Vector2i, b: Vector2i, goals: Dictionary)
 			else:
 				out.merge(effect_cells(board, c, other_sp, goals))
 	else:
-		out.merge(_combo(board, sa, sb, a, b, goals))
-	return {"cells": out, "stages": stages}
+		var cb: Dictionary = _combo(board, sa, sb, a, b, goals)
+		out.merge(cb["cells"])
+		info = cb["info"]
+	return {"cells": out, "stages": stages, "info": info}
 
 
 ## Attiva a catena i power-up presenti nelle celle colpite.
@@ -151,36 +171,52 @@ func expand_chain(board: BoardState, cells: Dictionary, goals: Dictionary, done:
 	return {"cells": result, "activated": activated}
 
 
+## Combinazione di due power-up non-sfera. {"cells": set, "info": Dictionary}
 func _combo(board: BoardState, sa: int, sb: int, a: Vector2i, b: Vector2i, goals: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	_add(board, out, a)
 	_add(board, out, b)
+	var info: Dictionary = {}
 	var rocket_a: bool = sa == SpecialType.ROCKET_H or sa == SpecialType.ROCKET_V
 	var rocket_b: bool = sb == SpecialType.ROCKET_H or sb == SpecialType.ROCKET_V
 	if sa == SpecialType.FLYING or sb == SpecialType.FLYING:
 		var other: int = sb if sa == SpecialType.FLYING else sa
-		out.merge(_plus(board, b))
+		var plus: Dictionary = _plus(board, b)
+		out.merge(plus)
 		if other == SpecialType.FLYING:
-			for i in 2:
+			# due volanti = mossa speciale doppia: partono 3 volanti, ognuno su un bersaglio diverso
+			var flyers: Array = []
+			for i in 3:
 				var t2: Vector2i = _flying_target(board, out, goals)
 				if t2.x >= 0:
 					out[t2] = true
+					flyers.append(t2)
+			info = {"kind": "planes", "origin": b, "special": SpecialType.FLYING, "targets": plus.keys(), "flyers": flyers}
 		else:
 			var t: Vector2i = _flying_target(board, out, goals)
+			var carry_cells: Array = []
 			if t.x >= 0:
-				out.merge(effect_cells(board, t, other, goals))
+				var eff: Dictionary = effect_cells(board, t, other, goals)
+				out.merge(eff)
+				carry_cells = eff.keys()
+			info = {"kind": "plane_carry", "origin": b, "special": SpecialType.FLYING, "targets": plus.keys(), "target": t, "carry": other, "carry_targets": carry_cells}
 	elif rocket_a and rocket_b:
+		# due razzi: riga E colonna intere, qualunque sia l'orientamento
 		out.merge(effect_cells(board, b, SpecialType.ROCKET_H, goals))
 		out.merge(effect_cells(board, b, SpecialType.ROCKET_V, goals))
+		info = {"kind": "cross", "origin": b, "special": SpecialType.ROCKET_H, "targets": out.keys()}
 	elif sa == SpecialType.BOMB and sb == SpecialType.BOMB:
-		_add_box(board, out, b, bomb_combo_radius)
+		var rad: int = maxi(maxi(bomb_combo_radius, bomb_radius + 1), BIG_BOMB_MIN_RADIUS)
+		_add_box(board, out, b, rad)
+		info = {"kind": "bomb_big", "origin": b, "special": SpecialType.BOMB, "targets": out.keys(), "radius": rad}
 	else: # razzo + bomba: croce spessa 3
 		for d in [-1, 0, 1]:
 			for x in board.cols:
 				_add(board, out, Vector2i(x, b.y + d))
 			for y in board.rows:
 				_add(board, out, Vector2i(b.x + d, y))
-	return out
+		info = {"kind": "cross3", "origin": b, "special": SpecialType.ROCKET_H, "targets": out.keys()}
+	return {"cells": out, "info": info}
 
 
 func _add(board: BoardState, out: Dictionary, c: Vector2i) -> void:
