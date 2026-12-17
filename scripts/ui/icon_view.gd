@@ -61,6 +61,14 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, s: float) -> voi
 		ci.draw_circle(c, u * 0.86, Color("#ffd23f"))
 		ci.draw_arc(c, u * 0.58, 0.0, TAU, 24, Color("#d9a000"), u * 0.12, true)
 		ci.draw_circle(c + Vector2(-0.3, -0.35) * u, u * 0.16, Color(1, 1, 1, 0.65))
+	elif kind == "coins_1":
+		draw_icon(ci, "coin", c, s * 0.85)
+	elif kind == "coins_2":
+		for p in [Vector2(-0.5, 0.35), Vector2(0.5, 0.35), Vector2(0, -0.3)]:
+			draw_icon(ci, "coin", c + p * u, s * 0.56)
+	elif kind == "coins_3":
+		for p in [Vector2(-0.6, 0.5), Vector2(0, 0.5), Vector2(0.6, 0.5), Vector2(-0.3, 0.0), Vector2(0.3, 0.0), Vector2(0, -0.5)]:
+			draw_icon(ci, "coin", c + p * u, s * 0.46)
 	elif kind == "heart":
 		var col: Color = Color("#ff4d6d")
 		ci.draw_circle(c + Vector2(-0.3, -0.2) * u, u * 0.5, col)
@@ -134,6 +142,32 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, s: float) -> voi
 		_poly(ci, _pts(c, u, [[0.0, -0.95], [0.4, -0.3], [0.4, 0.6], [-0.4, 0.6], [-0.4, -0.3]]), Color("#f4f4f4"), ink)
 		ci.draw_colored_polygon(_pts(c, u, [[0.0, -0.95], [0.4, -0.3], [-0.4, -0.3]]), Color("#ff6b6b"))
 		ci.draw_colored_polygon(_pts(c, u, [[-0.25, 0.65], [0.25, 0.65], [0.0, 1.05]]), Color("#ffb347"))
+	elif kind == "plane":
+		ci.draw_set_transform(c, -0.45, Vector2.ONE)
+		_poly(ci, _pts(Vector2.ZERO, u, [[-0.95, -0.55], [1.0, 0.0], [-0.35, -0.02]]), Color.WHITE, Color("#5f7389"))
+		_poly(ci, _pts(Vector2.ZERO, u, [[-0.95, 0.55], [1.0, 0.0], [-0.35, 0.02]]), Color("#c3d0e4"), Color("#5f7389"))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif kind == "special":
+		var pal: Array = [Color("#ff6b6b"), Color("#ffd93d"), Color("#6bcb77"), Color("#4d96ff"), Color("#b983ff"), Color("#ff9ecf")]
+		for i in 6:
+			var a0: float = float(i) * TAU / 6.0
+			var wp := PackedVector2Array([c])
+			for k in 7:
+				var ak: float = lerpf(a0, a0 + TAU / 6.0, float(k) / 6.0)
+				wp.append(c + Vector2(cos(ak), sin(ak)) * u * 0.95)
+			ci.draw_colored_polygon(wp, pal[i])
+		ci.draw_arc(c, u * 0.95, 0.0, TAU, 32, Color("#5a3a20"), 3.0, true)
+		draw_star(ci, c, u * 0.5, Color.WHITE, Color("#c98a00"))
+	elif kind == "crown":
+		_poly(ci, _pts(c, u, [[-0.9, 0.6], [-0.9, -0.45], [-0.42, 0.0], [0.0, -0.8], [0.42, 0.0], [0.9, -0.45], [0.9, 0.6]]), Color("#ffd23f"), Color("#c98a00"))
+		ci.draw_rect(Rect2(c + Vector2(-0.9, 0.35) * u, Vector2(1.8, 0.28) * u), Color("#e0a800"))
+		for p in [Vector2(-0.45, 0.15), Vector2(0, 0.05), Vector2(0.45, 0.15)]:
+			ci.draw_circle(c + p * u, u * 0.1, Color("#ff4d6d"))
+	elif kind == "toolbox":
+		ci.draw_arc(c + Vector2(0, -0.25) * u, u * 0.4, PI, TAU, 14, Color("#5f7389"), u * 0.14, true)
+		_poly(ci, _pts(c, u, [[-0.9, -0.3], [0.9, -0.3], [0.9, 0.8], [-0.9, 0.8]]), Color("#e8473f"), Color("#7a1f1a"))
+		ci.draw_rect(Rect2(c + Vector2(-0.9, 0.0) * u, Vector2(1.8, 0.12) * u), Color("#7a1f1a"))
+		ci.draw_rect(Rect2(c + Vector2(-0.14, -0.1) * u, Vector2(0.28, 0.34) * u), Color("#ffd23f"))
 	elif kind == "shuffle":
 		_arrow(ci, c + Vector2(-0.8, -0.4) * u, c + Vector2(0.7, -0.4) * u, Color.WHITE, u * 0.16)
 		_arrow(ci, c + Vector2(0.8, 0.4) * u, c + Vector2(-0.7, 0.4) * u, Color.WHITE, u * 0.16)

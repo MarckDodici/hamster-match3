@@ -6,9 +6,9 @@ func build() -> void:
 	add_title("Inventario")
 	var box: VBoxContainer = add_scroll()
 	var c1: VBoxContainer = add_card(box, "Power-up")
-	var icons := {"bomb": "bomb", "rocket": "rocket", "special": "star", "plane": "rocket"}
+	var icons := {"bomb": "bomb", "rocket": "rocket", "special": "special", "plane": "plane"}
 	for k in UiText.BOOSTER_NAMES:
-		add_row(c1, icons.get(k, "star"), UiText.BOOSTER_NAMES[k], "x%d   (serie x%d)" % [int(p.inventory[k]), int(p.streak_items[k])])
+		add_row(c1, icons.get(k, "star"), UiText.BOOSTER_NAMES[k], "x%d  (serie x%d)" % [int(p.inventory[k]), int(p.streak_items[k])])
 	var c2: VBoxContainer = add_card(box, "Gadget rari (max %d)" % int(ctx.rewards.config()["gadgets"]["inventory_cap_per_type"]))
 	var gi := {"hammer": "hammer", "row_cleaner": "row", "col_cleaner": "col", "shuffle": "shuffle", "move": "arrows_h"}
 	for k in UiText.GADGET_NAMES:
@@ -26,6 +26,8 @@ func build() -> void:
 	add_label("Vittorie consecutive: %d. Bonus ogni %d: +%d mosse, bomba, razzo e criceto speciale." % [p.win_streak, step, int(sc["bonus_moves"])], 30, true, c3)
 	if p.bonus_moves > 0:
 		add_label("Mosse bonus in attesa: %d" % p.bonus_moves, 30, true, c3)
-	var golden: String = "ATTIVO" if ctx.rewards.golden_active(p) else ("perso: torna con nuove vittorie" if p.golden_lost else "dopo %d vittorie totali" % int(ctx.rewards.config()["golden"]["total_wins_required"]))
+	var golden: String = "ATTIVO" if ctx.rewards.golden_active(p) else ("perso" if p.golden_lost else "dopo %d vittorie" % int(ctx.rewards.config()["golden"]["total_wins_required"]))
 	add_row(c3, "star", "Criceto Dorato", golden)
+	if p.golden_lost and not ctx.rewards.golden_active(p):
+		add_label("Il Criceto Dorato torna con nuove vittorie.", 28, true, c3)
 	add_back()
