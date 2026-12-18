@@ -1,0 +1,6 @@
+{
+  "xp_by_preset": {"normal": 10, "hard": 15, "very_hard": 20, "super_hard": 30},
+  "base": 60,
+  "step": 30,
+  "level_coins": 100
+}
