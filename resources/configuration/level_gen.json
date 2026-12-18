@@ -1,149 +1,51 @@
 {
-  "version": 1,
+  "version": 2,
   "world_seed": 20260101,
   "tier_difficulty": {
-    "intro": [
-      0.05,
-      0.2
-    ],
-    "easy_mid": [
-      0.2,
-      0.35
-    ],
-    "mid": [
-      0.35,
-      0.5
-    ],
-    "mid_hard": [
-      0.5,
-      0.65
-    ],
-    "hard": [
-      0.65,
-      0.8
-    ],
-    "very_hard": [
-      0.8,
-      0.9
-    ],
-    "advanced": [
-      0.9,
-      1.0
-    ]
+    "intro": [0.05, 0.2],
+    "easy_mid": [0.2, 0.35],
+    "mid": [0.35, 0.5],
+    "mid_hard": [0.5, 0.65],
+    "hard": [0.65, 0.8],
+    "very_hard": [0.8, 0.9],
+    "advanced": [0.9, 1.0]
   },
   "relief_factor": 0.5,
   "jitter": 0.04,
-  "colors": [
-    4,
-    6
-  ],
+  "colors": [4, 6],
   "goal_colors_max": 3,
-  "goal_ratio": [
-    0.3,
-    0.8
-  ],
-  "tiles_per_move": [
-    3.5,
-    2.2
-  ],
-  "move_slack": [
-    10,
-    2
-  ],
+  "goal_ratio": [0.3, 0.8],
+  "tiles_per_move": [3.5, 2.2],
+  "move_slack": [10, 2],
+  "presets": {
+    "free_levels": 10,
+    "min_moves": 6,
+    "moves_global_mult": 0.8,
+    "weights": {"normal": 55, "hard": 28, "very_hard": 12, "super_hard": 5},
+    "normal": {"moves": 1.0, "obstacles": 1.0, "goals": 1.0, "coins": 20, "color": "#ffffff"},
+    "hard": {"moves": 0.9, "obstacles": 1.25, "goals": 1.15, "coins": 35, "color": "#4d96ff"},
+    "very_hard": {"moves": 0.8, "obstacles": 1.5, "goals": 1.3, "coins": 55, "color": "#c0504d"},
+    "super_hard": {"moves": 0.7, "obstacles": 1.8, "goals": 1.5, "coins": 80, "color": "#ff1a1a"}
+  },
   "shape_pools": {
-    "intro": [
-      "rect_7x7",
-      "corners_cut"
-    ],
-    "easy_mid": [
-      "rect_7x7",
-      "corners_cut",
-      "shape_L",
-      "shape_T"
-    ],
-    "mid": [
-      "rect_7x7",
-      "corners_cut",
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor"
-    ],
-    "mid_hard": [
-      "corners_cut",
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
-    ],
-    "hard": [
-      "corners_cut",
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
-    ],
-    "very_hard": [
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
-    ],
-    "advanced": [
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
-    ]
+    "intro": ["rect_5x5", "rect_6x6", "rect_7x7", "corners_cut", "rect_8x6"],
+    "easy_mid": ["rect_6x6", "rect_7x7", "corners_cut", "shape_L", "shape_T", "triangle_9", "diamond_9", "rect_8x6"],
+    "mid": ["shape_L", "shape_T", "shape_U", "corridor", "H_shape", "cross_9", "tall_6x10", "diamond_9", "triangle_9"],
+    "mid_hard": ["shape_U", "corridor", "two_areas", "inner_hole", "hourglass", "ring_8", "islands_bridge", "checker_holes", "rect_9x9"],
+    "hard": ["two_areas", "inner_hole", "hourglass", "ring_8", "islands_bridge", "checker_holes", "two_towers", "zigzag", "big_10x10", "cross_9"],
+    "very_hard": ["inner_hole", "ring_8", "hourglass", "checker_holes", "two_towers", "zigzag", "big_10x10", "islands_bridge", "H_shape", "shape_L"],
+    "advanced": ["inner_hole", "ring_8", "hourglass", "checker_holes", "two_towers", "zigzag", "big_10x10", "islands_bridge", "rect_9x9", "cross_9", "diamond_9"]
   },
   "obstacles": {
-    "chance": [
-      0.25,
-      0.7
-    ],
-    "frac": [
-      0.05,
-      0.18
-    ],
+    "chance": [0.25, 0.7],
+    "frac": [0.05, 0.18],
     "moves_per_hp": 0.7,
     "max_kinds": 2,
     "kinds": {
-      "crate": {
-        "from_level": 15,
-        "hp": [
-          1,
-          3
-        ]
-      },
-      "carpet": {
-        "from_level": 40,
-        "hp": [
-          1,
-          2
-        ]
-      },
-      "cage": {
-        "from_level": 80,
-        "hp": [
-          1,
-          2
-        ]
-      },
-      "color_crate": {
-        "from_level": 150,
-        "hp": [
-          1,
-          3
-        ]
-      }
+      "crate": {"from_level": 15, "hp": [1, 3]},
+      "carpet": {"from_level": 40, "hp": [1, 2]},
+      "cage": {"from_level": 80, "hp": [1, 2]},
+      "color_crate": {"from_level": 150, "hp": [1, 3]}
     }
   }
 }

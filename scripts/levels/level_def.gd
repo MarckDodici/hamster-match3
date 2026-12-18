@@ -12,6 +12,7 @@ var goals: Dictionary = {}  # colore (int) o ostacolo (String) -> quantita'
 var moves: int = 0
 var difficulty: float = 0.0
 var tier: String = ""
+var preset: String = "normal" # difficolta' preimpostata: normal, hard, very_hard, super_hard
 var special: Dictionary = {} # configurazione speciale (es. {"relief": true})
 
 
@@ -21,4 +22,4 @@ func to_dict() -> Dictionary:
 		g.append({"key": c, "count": goals[c]})
 	return {"id": id, "seed": seed, "shape": shape, "shape_rows": shape_rows, "colors": colors,
 		"obstacles": obstacles, "goals": g, "moves": moves, "difficulty": difficulty,
-		"tier": tier, "special": special}
+		"tier": tier, "preset": preset, "special": special}

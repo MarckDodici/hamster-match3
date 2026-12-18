@@ -2,6 +2,7 @@ class_name LevelGenerator
 extends RefCounted
 ## Genera livelli deterministici da id (nessuno stato, nessun file per livello).
 ## NOTA: i parametri in level_gen.json sono stime iniziali, da calibrare con SimulationEngine (FASE 6).
+## Difficolta' preimpostate (DifficultyPreset) scalano mosse, ostacoli e obiettivi; moves_global_mult riduce tutte le mosse.
 
 var _cfg: Dictionary
 var _shapes: Dictionary
@@ -22,6 +23,15 @@ static func from_files() -> LevelGenerator:
 	return LevelGenerator.new(cfg, shapes, DifficultyManager.new(curve, cfg))
 
 
+## Configurazione (per le UI: colori e monete delle difficolta').
+func config() -> Dictionary:
+	return _cfg
+
+
+func preset_info(preset: String) -> Dictionary:
+	return DifficultyPreset.info(_cfg, preset)
+
+
 func generate(level_id: int) -> LevelDef:
 	var ls: int = SeedStreams.level_seed(int(_cfg["world_seed"]), level_id)
 	var rng := RandomNumberGenerator.new()
@@ -32,6 +42,9 @@ func generate(level_id: int) -> LevelDef:
 		d = minf(d, 0.3)
 	if difficulty_override >= 0.0:
 		d = clampf(difficulty_override, 0.0, 1.0)
+	# i livelli di sollievo restano normali
+	var preset: String = DifficultyPreset.NORMAL if _diff.is_relief(level_id) else DifficultyPreset.of(_cfg, level_id)
+	var pm: Dictionary = DifficultyPreset.info(_cfg, preset)
 
 	var pool: Array = _cfg["shape_pools"][tier]
 	var shape: String = pool[rng.randi_range(0, pool.size() - 1)]
@@ -46,6 +59,7 @@ func generate(level_id: int) -> LevelDef:
 	def.shape = shape
 	def.shape_rows = rows_data
 	def.tier = tier
+	def.preset = preset
 	def.difficulty = d
 	def.special = {"relief": _diff.is_relief(level_id)}
 	def.colors = roundi(lerpf(float(_cfg["colors"][0]), float(_cfg["colors"][1]), d))
@@ -59,13 +73,15 @@ func generate(level_id: int) -> LevelDef:
 		var tmp: int = palette[i]
 		palette[i] = palette[j]
 		palette[j] = tmp
-	var total: int = roundi(cells * lerpf(float(_cfg["goal_ratio"][0]), float(_cfg["goal_ratio"][1]), d))
+	var total: int = roundi(cells * lerpf(float(_cfg["goal_ratio"][0]), float(_cfg["goal_ratio"][1]), d) * float(pm["goals"]))
 	var per: int = maxi(3, total / k)
 	for i in k:
 		def.goals[palette[i]] = per
 	var tpm: float = lerpf(float(_cfg["tiles_per_move"][0]), float(_cfg["tiles_per_move"][1]), d)
 	def.moves = ceili(float(per * k) / tpm) + roundi(lerpf(float(_cfg["move_slack"][0]), float(_cfg["move_slack"][1]), d))
-	_add_obstacles(def, rng, d, cells)
+	_add_obstacles(def, rng, d, cells, float(pm["obstacles"]))
+	# meno mosse: riduzione globale e moltiplicatore della difficolta'
+	def.moves = maxi(int(_cfg["presets"]["min_moves"]), roundi(float(def.moves) * float(_cfg["presets"]["moves_global_mult"]) * float(pm["moves"])))
 	return def
 
 
@@ -83,7 +99,7 @@ func build_board(def: LevelDef) -> BoardState:
 	return board
 
 
-func _add_obstacles(def: LevelDef, rng: RandomNumberGenerator, d: float, cells: int) -> void:
+func _add_obstacles(def: LevelDef, rng: RandomNumberGenerator, d: float, cells: int, mult: float) -> void:
 	var oc: Dictionary = _cfg.get("obstacles", {})
 	if oc.is_empty() or _diff.is_relief(def.id):
 		return
@@ -94,7 +110,7 @@ func _add_obstacles(def: LevelDef, rng: RandomNumberGenerator, d: float, cells: 
 	kinds.sort()
 	if kinds.is_empty():
 		return
-	if rng.randf() >= lerpf(float(oc["chance"][0]), float(oc["chance"][1]), d):
+	if rng.randf() >= minf(1.0, lerpf(float(oc["chance"][0]), float(oc["chance"][1]), d) * mult):
 		return
 	for i in range(kinds.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
@@ -102,7 +118,7 @@ func _add_obstacles(def: LevelDef, rng: RandomNumberGenerator, d: float, cells: 
 		kinds[i] = kinds[j]
 		kinds[j] = tmp
 	var n_kinds: int = clampi(roundi(lerpf(1.0, float(oc["max_kinds"]), d)), 1, kinds.size())
-	var total: int = maxi(3, roundi(cells * lerpf(float(oc["frac"][0]), float(oc["frac"][1]), d)))
+	var total: int = maxi(3, roundi(cells * lerpf(float(oc["frac"][0]), float(oc["frac"][1]), d) * mult))
 	var positions: Array = []
 	for y in def.shape_rows.size():
 		for x in String(def.shape_rows[y]).length():
