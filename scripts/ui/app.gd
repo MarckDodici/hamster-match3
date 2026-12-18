@@ -11,6 +11,7 @@ const SCREENS := {
 	"shop": "res://scripts/ui/shop_screen.gd",
 	"inventory": "res://scripts/ui/inventory_screen.gd",
 	"daily": "res://scripts/ui/daily_screen.gd",
+	"pass": "res://scripts/ui/pass_screen.gd",
 	"story": "res://scripts/ui/story_screen.gd",
 	"customize": "res://scripts/ui/customize_screen.gd",
 	"settings": "res://scripts/ui/settings_screen.gd",
