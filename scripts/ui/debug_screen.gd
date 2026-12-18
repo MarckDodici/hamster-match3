@@ -63,6 +63,7 @@ func build() -> void:
 	add_button("+2 di ogni gadget e booster", func() -> void: _edit(_give_items), box)
 	add_button("Ricarica vite", func() -> void: _edit(func() -> void: ctx.profile.lives = 5), box)
 	add_button("Azzera serie vittorie", func() -> void: _edit(func() -> void: ctx.rewards.on_loss(ctx.profile)), box)
+	add_button("RESET COMPLETO PARTITA", _ask_reset, box, "ButtonRed")
 	_out = add_label("", 26, false, box)
 	add_back()
 
@@ -75,6 +76,28 @@ func _rebuild() -> void:
 func setup(p_ctx: GameContext, p_app: Node, p_args: Dictionary = {}) -> void:
 	_unlocked = bool(p_ctx.dev.get("debug_unlocked", false))
 	super.setup(p_ctx, p_app, p_args)
+
+
+## Reset completo: chiede conferma, poi riporta tutto allo stato del primo avvio.
+func _ask_reset() -> void:
+	show_overlay("Reset completo", "Azzera TUTTO: progressi, monete, stelle, XP, inventario, ricompense, pass, serie di vittorie, impostazioni e dati di gioco. Non si puo' annullare.", [
+		["SI, AZZERA TUTTO", func() -> void:
+			close_overlay()
+			_reset_all()],
+		["Annulla", close_overlay]])
+
+
+func _reset_all() -> void:
+	var fresh := PlayerProfile.new()
+	fresh.player_id = (randi() % 2147483646) + 1
+	ctx.economy.init_profile(fresh)
+	ctx.profile = fresh
+	# due scritture: la seconda sostituisce anche la copia di sicurezza, cosi' non resta nulla dei vecchi dati
+	ctx.save.save_profile(fresh)
+	ctx.save.save_profile(fresh)
+	ctx.dev = {"rng_mode": RngFactory.Mode.ADAPTIVE, "assist_override": -1.0, "difficulty_override": -1.0, "seed_offset": 0, "debug_unlocked": true}
+	ctx.apply_settings()
+	app.go("main_menu")
 
 
 func _spin(parent: Node, label: String, mn: float, mx: float, step: float, val: float) -> SpinBox:
@@ -124,7 +147,7 @@ func _analyze_moves() -> void:
 	var def: LevelDef = _def()
 	var board: BoardState = ctx.gen.build_board(def)
 	var moves: Array = ShuffleManager.new().find_valid_moves(board)
-	_out.text = "Livello %d: %d mosse valide iniziali, %d mosse totali, difficolta' %.2f, fascia %s, ostacoli %d" % [def.id, moves.size(), def.moves, def.difficulty, def.tier, def.obstacles.size()]
+	_out.text = "Livello %d: %d mosse valide iniziali, %d mosse totali, difficolta' %.2f (%s), fascia %s, ostacoli %d" % [def.id, moves.size(), def.moves, def.difficulty, def.preset, def.tier, def.obstacles.size()]
 
 
 func _simulate() -> void:

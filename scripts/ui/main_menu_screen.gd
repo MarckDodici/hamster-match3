@@ -44,35 +44,35 @@ func build() -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
-	right.add_theme_constant_override("separation", 16)
+	right.add_theme_constant_override("separation", 14)
 	root.add_child(right)
 	var level: int = ctx.profile.highest_unlocked
 	var def: LevelDef = ctx.gen.generate(level)
 	var col: Color = DifficultyPreset.color(ctx.gen.config(), def.preset)
 	var play: Button = add_button("LIVELLO %d" % level, func() -> void: go("level_map"), right, "ButtonGreen")
-	play.custom_minimum_size = Vector2(0, 140)
-	play.add_theme_font_size_override("font_size", 60)
+	play.custom_minimum_size = Vector2(0, 130)
+	play.add_theme_font_size_override("font_size", 58)
 	_color_border(play, col)
-	var dl: Label = add_label(DifficultyPreset.display_name(def.preset), 32, true, right)
-	UiKit.outline(dl, 32, col, Color("#3b2410"), 8)
+	var dl: Label = add_label(DifficultyPreset.display_name(def.preset), 30, true, right)
+	UiKit.outline(dl, 30, col, Color("#3b2410"), 8)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
 	right.add_child(grid)
 	var daily_ready: bool = ctx.profile.daily_last_day != ctx.today()
 	var items: Array = [
-		["gift", "Ricompense", "daily", "ButtonRed", daily_ready], ["bag", "Negozio", "shop", "ButtonBlue", false],
-		["box", "Inventario", "inventory", "ButtonGold", false], ["book", "Storia", "story", "ButtonGreen", false],
-		["palette", "Personalizza", "customize", "ButtonBlue", false], ["user", "Profilo", "profile", "ButtonGold", false],
-		["gear", "Impostazioni", "settings", "ButtonGhost", false]]
+		["gift", "Giornaliere", "daily", "ButtonRed", daily_ready], ["crown", "Pass", "pass", "ButtonGold", false],
+		["bag", "Negozio", "shop", "ButtonBlue", false], ["box", "Inventario", "inventory", "ButtonGold", false],
+		["book", "Storia", "story", "ButtonGreen", false], ["palette", "Personalizza", "customize", "ButtonBlue", false],
+		["user", "Profilo", "profile", "ButtonGold", false], ["gear", "Impostazioni", "settings", "ButtonGhost", false]]
 	for it in items:
 		var target: String = it[2]
-		var b: Button = UiKit.icon_button(it[0], it[1], func() -> void: go(target), it[3], Vector2(260, 110), it[4])
+		var b: Button = UiKit.icon_button(it[0], it[1], func() -> void: go(target), it[3], Vector2(260, 100), it[4])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 	if DevTools.available():
-		var d: Button = UiKit.icon_button("gear", "Sviluppo", func() -> void: go("debug"), "ButtonGhost", Vector2(260, 110))
+		var d: Button = UiKit.icon_button("gear", "Sviluppo", func() -> void: go("debug"), "ButtonGhost", Vector2(260, 100))
 		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(d)
 	var foot: String = "v0.1" + ("   -   acquisti dimostrativi" if ctx.purchases.is_simulated() else "")

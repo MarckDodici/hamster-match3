@@ -18,7 +18,7 @@ func build() -> void:
 	var p: PlayerProfile = ctx.profile
 	var box: VBoxContainer = add_scroll()
 	var card: VBoxContainer = add_card(box, "")
-	_head = add_row(card, "star", "", "")
+	_head = add_row(card, "star", " ", " ") # testi riempiti da _refresh()
 	if not p.owned_products.has(s["product_id"]):
 		add_label("Il pass premium e' facoltativo: la traccia gratuita e' sempre disponibile.", 28, true, card)
 	for i in s["tiers"].size():
