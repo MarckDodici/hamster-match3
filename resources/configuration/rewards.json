@@ -1,12 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "recent_window": 10,
-  "streak": {"wins_required": 3, "repeat_every": 3, "bonus_moves": 3, "items": {"bomb": 1, "rocket": 1, "special": 1}},
-  "golden": {"total_wins_required": 10, "regain_wins_after_loss": 3},
+  "streak": {"wins_required": 3, "bonus_moves": 3, "items": {"rocket": 1, "special": 1}},
+  "golden": {"consecutive_wins_required": 10},
   "gadgets": {
     "inventory_cap_per_type": 3,
     "hard_level_difficulty": 0.65,
     "drop_one_in": 5,
-    "types": ["hammer", "row_cleaner", "col_cleaner", "shuffle", "move"]
+    "types": ["hammer", "row_cleaner", "col_cleaner", "shuffle", "move"],
+    "prices": {"hammer": 600, "row_cleaner": 800, "col_cleaner": 800, "shuffle": 400, "move": 400}
   }
 }

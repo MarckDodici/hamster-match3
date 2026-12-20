@@ -1,0 +1,34 @@
+{
+  "id": "paint",
+  "display_name": "Paint",
+  "unlock_level": 1326,
+  "categories": [
+    "covering",
+    "objective"
+  ],
+  "interactions": [
+    "match_on_cell",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.8,
+  "goal": false,
+  "goal_key": "paint",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "spread_as": "paint",
+  "move_on_turn": false,
+  "outputs": [],
+  "on_destroy": {},
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

@@ -1,0 +1,51 @@
+{
+  "id": "toaster",
+  "display_name": "Toaster",
+  "unlock_level": 1902,
+  "categories": [
+    "generator",
+    "objective"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "generator",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": false,
+  "goal_key": "toaster",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 1,
+  "outputs": [
+    {
+      "kind": "mechanic",
+      "id": "toast",
+      "hp": 1,
+      "count": 1
+    }
+  ],
+  "on_destroy": {
+    "type": "spawn_outputs"
+  },
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Genera un toast-obiettivo dopo un match adiacente o un potenziamento.",
+  "blocks_refill": false
+}

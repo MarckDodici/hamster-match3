@@ -1,0 +1,44 @@
+{
+  "id": "oil",
+  "display_name": "Oil",
+  "unlock_level": 1254,
+  "categories": [
+    "expansive",
+    "blocking"
+  ],
+  "interactions": [
+    "match_on_cell",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": true,
+  "blocks_gravity": true,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": true,
+  "goal_key": "oil",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": true,
+  "expand_when_no_clear": true,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "spread_as": "oil",
+  "implementation_level": "generic_runtime",
+  "max_spread": 8,
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": true
+}

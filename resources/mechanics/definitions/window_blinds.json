@@ -1,0 +1,44 @@
+{
+  "id": "window_blinds",
+  "display_name": "Window Blinds",
+  "unlock_level": 2000,
+  "categories": [
+    "moving",
+    "multilayer"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "progress",
+  "hp": 3,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.24,
+  "goal": true,
+  "goal_key": "window_blinds",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    1,
+    0
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "movement_mode": "advance_segment",
+  "implementation_level": "generic_runtime",
+  "move_after_stage": true,
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Progressione HP e movimento per colpo; manca la gestione di più segmenti di veneziana.",
+  "blocks_refill": false
+}

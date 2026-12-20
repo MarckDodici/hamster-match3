@@ -1,0 +1,70 @@
+{
+  "id": "pool_table",
+  "display_name": "Pool Table",
+  "unlock_level": 1518,
+  "categories": [
+    "generator",
+    "objective",
+    "multilayer"
+  ],
+  "interactions": [
+    "powerup_hit"
+  ],
+  "behavior": "generator",
+  "hp": 3,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.24,
+  "goal": false,
+  "goal_key": "pool_table",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 3,
+  "max_generations": 1,
+  "outputs": [
+    {
+      "kind": "mechanic",
+      "id": "pool_ball",
+      "hp": 1,
+      "count": 1,
+      "state": {
+        "color": 0
+      }
+    },
+    {
+      "kind": "mechanic",
+      "id": "pool_ball",
+      "hp": 1,
+      "count": 1,
+      "state": {
+        "color": 1
+      }
+    },
+    {
+      "kind": "mechanic",
+      "id": "pool_ball",
+      "hp": 1,
+      "count": 1,
+      "state": {
+        "color": 2
+      }
+    }
+  ],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Un colpo di potenziamento genera tre palle colorate raccoglibili; manca la sequenza animata del tavolo originale.",
+  "blocks_refill": false
+}

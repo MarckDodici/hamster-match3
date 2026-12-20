@@ -11,6 +11,7 @@ const SCREENS := {
 	"shop": "res://scripts/ui/shop_screen.gd",
 	"inventory": "res://scripts/ui/inventory_screen.gd",
 	"daily": "res://scripts/ui/daily_screen.gd",
+	"pass": "res://scripts/ui/pass_screen.gd",
 	"story": "res://scripts/ui/story_screen.gd",
 	"customize": "res://scripts/ui/customize_screen.gd",
 	"settings": "res://scripts/ui/settings_screen.gd",
@@ -25,12 +26,22 @@ var _current_name: String = ""
 
 func _ready() -> void:
 	theme = UiTheme.build()
+	_hide_scrollbars(theme)
 	ctx = GameContext.create(SaveBackendFactory.create())
 	var audio := AudioManager.new()
 	add_child(audio)
 	ctx.audio = audio
 	ctx.apply_settings()
+	add_child(DragScroll.new()) # scorrimento a trascinamento anche sopra pulsanti e riquadri
 	go("main_menu")
+
+
+## Barre di scorrimento invisibili e senza ingombro: lo scorrimento (tocco, trascinamento, rotella) resta attivo.
+func _hide_scrollbars(th: Theme) -> void:
+	var empty := StyleBoxEmpty.new()
+	for bar in ["VScrollBar", "HScrollBar"]:
+		for sb in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+			th.set_stylebox(sb, bar, empty)
 
 
 func go(screen: String, a: Dictionary = {}) -> void:

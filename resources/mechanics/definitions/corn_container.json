@@ -1,0 +1,42 @@
+{
+  "id": "corn_container",
+  "display_name": "Corn Container",
+  "unlock_level": 726,
+  "categories": [
+    "objective",
+    "stateful"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "charge",
+  "hp": 2,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.06,
+  "goal": true,
+  "goal_key": "corn_container",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 2,
+  "progress_required": 2,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Interazioni e HP generici; manca la chiusura temporizzata se il contenitore non viene mantenuto attivo.",
+  "blocks_refill": false
+}

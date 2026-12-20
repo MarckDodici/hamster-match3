@@ -1,0 +1,31 @@
+{
+  "id": "can",
+  "name": "Can",
+  "categories": [
+    "objective",
+    "collectible"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "difficulty_weight": 0.8,
+  "unlock_level": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "goal": true,
+  "goal_key": "can",
+  "runtime_supported": true,
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "generic",
+  "fidelity_notes": "Oggetto helper generato dal relativo contenitore; raccolto tramite match adiacente o potenziamento.",
+  "match_tile_clears": false,
+  "move_on_turn": false,
+  "on_destroy": {},
+  "max_generations": 0,
+  "blocks_refill": false
+}

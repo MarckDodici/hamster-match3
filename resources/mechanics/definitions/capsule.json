@@ -1,0 +1,56 @@
+{
+  "id": "capsule",
+  "display_name": "Capsule",
+  "unlock_level": 366,
+  "categories": [
+    "generator",
+    "destructible"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "generator",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": false,
+  "goal_key": "capsule",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 1,
+  "outputs": [
+    {
+      "kind": "special",
+      "special": 4,
+      "count": 1
+    },
+    {
+      "kind": "special",
+      "special": 2,
+      "count": 1
+    }
+  ],
+  "on_destroy": {
+    "type": "spawn_outputs"
+  },
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Rivela due booster (bomba e razzo orizzontale) dopo l apertura.",
+  "blocks_refill": false,
+  "consume_on_activate": true
+}

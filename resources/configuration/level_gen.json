@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "world_seed": 20260101,
   "tier_difficulty": {
     "intro": [
@@ -52,56 +52,90 @@
   ],
   "shape_pools": {
     "intro": [
+      "rect_5x5",
+      "rect_6x6",
       "rect_7x7",
-      "corners_cut"
+      "corners_cut",
+      "rect_8x6"
     ],
     "easy_mid": [
+      "rect_6x6",
       "rect_7x7",
       "corners_cut",
       "shape_L",
-      "shape_T"
+      "shape_T",
+      "triangle_9",
+      "diamond_9",
+      "rect_8x6"
     ],
     "mid": [
-      "rect_7x7",
-      "corners_cut",
       "shape_L",
       "shape_T",
       "shape_U",
-      "corridor"
+      "corridor",
+      "H_shape",
+      "cross_9",
+      "tall_6x10",
+      "diamond_9",
+      "triangle_9",
+      "cross",
+      "staggered"
     ],
     "mid_hard": [
-      "corners_cut",
-      "shape_L",
-      "shape_T",
       "shape_U",
       "corridor",
       "two_areas",
-      "inner_hole"
+      "inner_hole",
+      "hourglass",
+      "ring_8",
+      "islands_bridge",
+      "checker_holes",
+      "rect_9x9",
+      "cross",
+      "staggered"
     ],
     "hard": [
-      "corners_cut",
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
       "two_areas",
-      "inner_hole"
+      "inner_hole",
+      "hourglass",
+      "ring_8",
+      "islands_bridge",
+      "checker_holes",
+      "two_towers",
+      "zigzag",
+      "big_10x10",
+      "cross_9",
+      "cross",
+      "staggered"
     ],
     "very_hard": [
+      "inner_hole",
+      "ring_8",
+      "hourglass",
+      "checker_holes",
+      "two_towers",
+      "zigzag",
+      "big_10x10",
+      "islands_bridge",
+      "H_shape",
       "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
+      "cross",
+      "staggered"
     ],
     "advanced": [
-      "shape_L",
-      "shape_T",
-      "shape_U",
-      "corridor",
-      "two_areas",
-      "inner_hole"
+      "inner_hole",
+      "ring_8",
+      "hourglass",
+      "checker_holes",
+      "two_towers",
+      "zigzag",
+      "big_10x10",
+      "islands_bridge",
+      "rect_9x9",
+      "cross_9",
+      "diamond_9",
+      "cross",
+      "staggered"
     ]
   },
   "obstacles": {
@@ -144,6 +178,121 @@
           3
         ]
       }
+    },
+    "extra_layer_chance": 0.0,
+    "max_fraction": 0.25
+  },
+  "unlock_min_initial_cells": 12,
+  "difficulty_classes": {
+    "normal": {
+      "score_min": 0.0,
+      "score_max": 0.349,
+      "average_win_min": 0.8,
+      "average_win_max": 0.92
+    },
+    "hard": {
+      "score_min": 0.35,
+      "score_max": 0.599,
+      "average_win_min": 0.6,
+      "average_win_max": 0.79
+    },
+    "very_hard": {
+      "score_min": 0.6,
+      "score_max": 0.799,
+      "average_win_min": 0.4,
+      "average_win_max": 0.59
+    },
+    "super_hard": {
+      "score_min": 0.8,
+      "score_max": 1.0,
+      "average_win_min": 0.2,
+      "average_win_max": 0.39
+    }
+  },
+  "dynamic_geometry": {
+    "enabled": true,
+    "min_cols": 6,
+    "max_cols": 10,
+    "min_rows": 6,
+    "max_rows": 10,
+    "minimum_active_cells": 20
+  },
+  "advanced_mechanics": {
+    "enabled": true,
+    "min_level": 1500,
+    "horizontal_gravity_chance": 0.02,
+    "horizontal_gravity_directions": [
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        0
+      ]
+    ],
+    "portal_chance": 0.03
+  },
+  "mechanic_generation": {
+    "enabled": true,
+    "min_level": 1200,
+    "chance": 0.08,
+    "max_count": 1,
+    "moves_per_hp": 0.45,
+    "pool": [
+      "chains",
+      "ice",
+      "vases",
+      "brick_wall",
+      "explosive_barrel",
+      "plasma_ball",
+      "suds",
+      "ivy",
+      "jelly_package",
+      "colored_boxes",
+      "apples",
+      "phones",
+      "cookie_stack",
+      "plasma_globe"
+    ]
+  },
+  "presets": {
+    "free_levels": 10,
+    "min_moves": 6,
+    "moves_global_mult": 0.8,
+    "weights": {
+      "normal": 55,
+      "hard": 28,
+      "very_hard": 12,
+      "super_hard": 5
+    },
+    "normal": {
+      "moves": 1.0,
+      "obstacles": 1.0,
+      "goals": 1.0,
+      "coins": 20,
+      "color": "#ffffff"
+    },
+    "hard": {
+      "moves": 0.9,
+      "obstacles": 1.25,
+      "goals": 1.15,
+      "coins": 35,
+      "color": "#4d96ff"
+    },
+    "very_hard": {
+      "moves": 0.8,
+      "obstacles": 1.5,
+      "goals": 1.3,
+      "coins": 55,
+      "color": "#c0504d"
+    },
+    "super_hard": {
+      "moves": 0.7,
+      "obstacles": 1.8,
+      "goals": 1.5,
+      "coins": 80,
+      "color": "#ff1a1a"
     }
   }
 }

@@ -1,0 +1,32 @@
+{
+  "id": "pool_ball",
+  "name": "Pool Ball",
+  "categories": [
+    "objective",
+    "collectible",
+    "mobile"
+  ],
+  "interactions": [
+    "match_color",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "goal": true,
+  "goal_key": "pool_ball",
+  "difficulty_weight": 1.4,
+  "unlock_level": 1000,
+  "runtime_supported": true,
+  "implementation_level": "generic_runtime",
+  "match_tile_clears": false,
+  "move_on_turn": false,
+  "on_destroy": {},
+  "max_generations": 0,
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

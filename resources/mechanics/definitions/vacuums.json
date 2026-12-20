@@ -1,0 +1,44 @@
+{
+  "id": "vacuums",
+  "display_name": "Vacuums",
+  "unlock_level": 1926,
+  "categories": [
+    "moving",
+    "objective",
+    "stateful"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "charge_move",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.24,
+  "goal": true,
+  "goal_key": "vacuums",
+  "interaction_passthrough": false,
+  "turn_tick": true,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 3,
+  "progress_required": 3,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "movement_mode": "seek_target",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Richiede una coordinata target e usa un percorso BFS dopo tre cariche; non individua autonomamente la sorgente luminosa.",
+  "blocks_refill": false
+}

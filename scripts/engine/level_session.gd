@@ -32,7 +32,8 @@ static func from_files(save: SaveManager = null) -> LevelSession:
 		ConfigLoader.load_dict("res://resources/configuration/adaptive_rng.json"), save)
 
 
-## use_items: elenco di booster da piazzare ("bomb", "rocket", "special"), ognuno consuma un'unita'.
+## use_items: elenco di booster da piazzare ("bomb", "rocket", "plane", "special"), ognuno consuma un'unita' dell'inventario.
+## Il bonus serie (3 vittorie di fila) aggiunge in automatico mosse, razzo e sfera senza toccare l'inventario.
 func start(p_profile: PlayerProfile, p_def: LevelDef, mode: int, use_items: Array = []) -> GameEngine:
 	profile = p_profile
 	def = p_def
@@ -55,11 +56,15 @@ func start(p_profile: PlayerProfile, p_def: LevelDef, mode: int, use_items: Arra
 		if _rewards.use_booster(profile, kind):
 			items[kind] = int(items.get(kind, 0)) + 1
 			boosters_used += 1
+	# bonus serie: power-up gratuiti, non consumano l'inventario
+	var free_items: Dictionary = _rewards.start_items(profile)
+	for kind in free_items:
+		items[kind] = int(items.get(kind, 0)) + int(free_items[kind])
 	var golden: bool = _rewards.golden_active(profile)
 	StartBoosters.place(board, items, SeedStreams.derive(ps, 0xB00), golden)
 	var src: TileSource = RngFactory.create(mode, SeedStreams.adaptive_seed(ps), def.colors, assist, _rng_cfg)
 	engine = GameEngine.new()
-	engine.setup(board, src, def.moves + extra_moves, def.goals, SeedStreams.shuffle_seed(ps), golden)
+	engine.setup(board, src, def.moves + extra_moves, def.goals, SeedStreams.shuffle_seed(ps), golden, def.area_unlocks)
 	if _save != null:
 		_save.save_profile(profile)
 	return engine
@@ -73,9 +78,10 @@ func finish() -> Dictionary:
 	var won: bool = engine.state == GameEngine.State.WON
 	var total: float = 0.0
 	var done: float = 0.0
-	for k in def.goals:
-		total += float(def.goals[k])
-		done += float(def.goals[k]) - float(engine.goals[k])
+	for k in engine.goal_totals:
+		var initial_goal: float = float(engine.goal_totals[k])
+		total += initial_goal
+		done += initial_goal - float(engine.goals.get(k, 0))
 	var total_moves: int = def.moves
 	var result: Dictionary = {
 		"won": won,

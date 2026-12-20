@@ -8,7 +8,7 @@ func refill(board: BoardState, source: TileSource) -> Array:
 	for x in board.cols:
 		for y in board.rows:
 			var c := Vector2i(x, y)
-			if board.is_open(c) and board.get_tile(c) == BoardState.EMPTY:
+			if board.is_open(c) and not board.is_refill_blocked(c) and board.get_tile(c) == BoardState.EMPTY:
 				var t: int = source.next_tile(c)
 				board.set_tile(c, t)
 				spawns.append({"cell": c, "color": t})
@@ -19,7 +19,7 @@ func fill_initial(board: BoardState, source: TileSource) -> void:
 	for y in board.rows:
 		for x in board.cols:
 			var c := Vector2i(x, y)
-			if not board.is_open(c):
+			if not board.is_open(c) or board.is_refill_blocked(c):
 				continue
 			var t: int = source.next_tile(c)
 			var tries: int = 0

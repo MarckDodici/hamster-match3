@@ -1,9 +1,11 @@
 class_name RewardManager
 extends RefCounted
-## Serie di vittorie, Criceto Dorato, drop di gadget. Nessun accesso a grafica o a economia.
-## Regole: bonus serie ai multipli di `repeat_every` dopo `wins_required` vittorie consecutive; alla sconfitta
-## serie, mosse bonus e power-up bonus inutilizzati vengono azzerati (inventario permanente intatto).
-## Dorato: idoneo dopo `total_wins_required` vittorie; dopo una sconfitta si perde e torna dopo `regain_wins_after_loss` vittorie.
+## Serie di vittorie consecutive, Criceto Dorato, drop di gadget. Nessun accesso a grafica o a economia.
+##
+## Regole (sempre derivate da profile.win_streak, nessun inventario):
+##  - da 3 vittorie consecutive: BONUS SERIE attivo (+3 mosse, un razzo e una sfera piazzati all'inizio di OGNI partita);
+##  - da 10 vittorie consecutive: la sfera diventa DORATA (cambio di stato della sfera, non un power-up a parte);
+##  - alla PRIMA sconfitta tutto si perde e la serie riparte da zero. Da 4 a 9 vittorie nessun premio nuovo.
 
 var _cfg: Dictionary
 
@@ -20,26 +22,40 @@ func config() -> Dictionary:
 	return _cfg
 
 
+func boost_wins() -> int:
+	return int(_cfg["streak"]["wins_required"])
+
+
+func golden_wins() -> int:
+	return int(_cfg["golden"]["consecutive_wins_required"])
+
+
+func boost_active(profile: PlayerProfile) -> bool:
+	return profile.win_streak >= boost_wins()
+
+
 func golden_active(profile: PlayerProfile) -> bool:
-	return profile.wins_total >= int(_cfg["golden"]["total_wins_required"]) and not profile.golden_lost
+	return profile.win_streak >= golden_wins()
+
+
+## Prossimo traguardo della serie: {"target", "have", "name"}; target 0 = tutti raggiunti.
+func next_milestone(profile: PlayerProfile) -> Dictionary:
+	if profile.win_streak < boost_wins():
+		return {"target": boost_wins(), "have": profile.win_streak, "name": "Bonus serie"}
+	if profile.win_streak < golden_wins():
+		return {"target": golden_wins(), "have": profile.win_streak, "name": "Criceto Dorato"}
+	return {"target": 0, "have": profile.win_streak, "name": ""}
 
 
 func on_win(profile: PlayerProfile, level_id: int, difficulty: float, level_seed: int, first_time: bool) -> Dictionary:
-	var out: Dictionary = {"streak_bonus": false, "gadget": "", "golden_unlocked": false}
-	var golden_before: bool = golden_active(profile)
+	var out: Dictionary = {"streak_bonus": false, "boost_unlocked": false, "golden_unlocked": false, "gadget": "", "streak": 0}
 	profile.wins_total += 1
 	profile.win_streak += 1
 	profile.wins_since_loss += 1
-	if profile.golden_lost and profile.wins_since_loss >= int(_cfg["golden"]["regain_wins_after_loss"]):
-		profile.golden_lost = false
-	out["golden_unlocked"] = not golden_before and golden_active(profile)
-	var sc: Dictionary = _cfg["streak"]
-	var over: int = profile.win_streak - int(sc["wins_required"])
-	if over >= 0 and over % int(sc["repeat_every"]) == 0:
-		profile.bonus_moves += int(sc["bonus_moves"])
-		for k in sc["items"]:
-			profile.streak_items[k] = int(profile.streak_items.get(k, 0)) + int(sc["items"][k])
-		out["streak_bonus"] = true
+	out["streak"] = profile.win_streak
+	out["boost_unlocked"] = profile.win_streak == boost_wins()
+	out["streak_bonus"] = out["boost_unlocked"]
+	out["golden_unlocked"] = profile.win_streak == golden_wins()
 	var gc: Dictionary = _cfg["gadgets"]
 	if first_time and difficulty >= float(gc["hard_level_difficulty"]):
 		if SeedStreams.derive(level_seed, 0x6AD) % int(gc["drop_one_in"]) == 0:
@@ -50,28 +66,39 @@ func on_win(profile: PlayerProfile, level_id: int, difficulty: float, level_seed
 	return out
 
 
+## Alla prima sconfitta si perde tutto: serie, bonus serie e sfera dorata.
 func on_loss(profile: PlayerProfile) -> Dictionary:
-	var out: Dictionary = {"streak_lost": profile.win_streak > 0, "items_removed": profile.streak_items.duplicate(),
-		"bonus_moves_removed": profile.bonus_moves, "golden_lost": false}
+	var was_boost: bool = boost_active(profile)
+	var was_golden: bool = golden_active(profile)
+	var before: int = profile.win_streak
+	var out: Dictionary = {"streak_lost": before > 0, "streak_before": before, "boost_lost": was_boost, "golden_lost": was_golden,
+		"items_removed": start_items(profile), "bonus_moves_removed": boost_moves(profile)}
 	profile.win_streak = 0
 	profile.wins_since_loss = 0
+	profile.golden_lost = false
+	profile.bonus_moves = 0
 	for k in profile.streak_items.keys():
 		profile.streak_items[k] = 0
-	profile.bonus_moves = 0
-	if profile.wins_total >= int(_cfg["golden"]["total_wins_required"]):
-		out["golden_lost"] = not profile.golden_lost
-		profile.golden_lost = true
 	return out
 
 
-## Mosse bonus da applicare all'inizio del prossimo livello (consumate una sola volta).
+## Mosse bonus del bonus serie (valgono a ogni partita finche' la serie e' viva; non si consumano).
+func boost_moves(profile: PlayerProfile) -> int:
+	return int(_cfg["streak"]["bonus_moves"]) if boost_active(profile) else 0
+
+
 func start_level(profile: PlayerProfile) -> int:
-	var n: int = profile.bonus_moves
-	profile.bonus_moves = 0
-	return n
+	return boost_moves(profile)
 
 
-## Consuma un booster (prima quelli della serie, poi l'inventario permanente).
+## Power-up del bonus serie piazzati in automatico all'inizio della partita (non toccano l'inventario).
+func start_items(profile: PlayerProfile) -> Dictionary:
+	if not boost_active(profile):
+		return {}
+	return _cfg["streak"]["items"].duplicate()
+
+
+## Consuma un booster scelto prima della partita (prima quelli della serie rimasti nei vecchi salvataggi, poi l'inventario).
 func use_booster(profile: PlayerProfile, kind: String) -> bool:
 	if not profile.streak_items.has(kind):
 		return false

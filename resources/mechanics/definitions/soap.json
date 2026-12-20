@@ -1,0 +1,45 @@
+{
+  "id": "soap",
+  "display_name": "Soap",
+  "unlock_level": 1662,
+  "categories": [
+    "moving",
+    "expansive"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "move",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": false,
+  "goal_key": "soap",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": true,
+  "expand_when_no_clear": true,
+  "move_on_turn": false,
+  "move_direction": [
+    1,
+    0
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "move_on_interaction": true,
+  "leave_behind": "suds",
+  "max_spread": 5,
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

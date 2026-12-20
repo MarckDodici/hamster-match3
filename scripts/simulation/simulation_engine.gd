@@ -33,7 +33,8 @@ func simulate_level(def: LevelDef, profile_name: String, mode: int, n: int) -> D
 	var sum_shuffles: float = 0.0
 	var sum_moves_used: float = 0.0
 	var goal_sum: Dictionary = {}
-	for i in n:
+	var sample_count: int = maxi(1, n)
+	for i in sample_count:
 		var r: Dictionary = play_game(def, profile, mode, int(_cfg["sim_player_id"]) + i)
 		if r["won"]:
 			wins += 1
@@ -47,16 +48,17 @@ func simulate_level(def: LevelDef, profile_name: String, mode: int, n: int) -> D
 			goal_sum[k] = goal_sum.get(k, 0.0) + r["goal_completion"][k]
 	var gc: Dictionary = {}
 	for k in goal_sum:
-		gc[k] = goal_sum[k] / float(n)
-	var win_rate: float = float(wins) / float(n)
+		gc[k] = goal_sum[k] / float(sample_count)
+	var win_rate: float = float(wins) / float(sample_count)
+	var confidence: Dictionary = _wilson_interval(wins, sample_count)
 	return {
-		"level": def.id, "profile": profile_name, "mode": mode, "n": n,
-		"win_rate": win_rate,
-		"avg_moves_left_ratio": sum_left / float(n),
-		"avg_goal_completion": sum_comp / float(n),
+		"level": def.id, "profile": profile_name, "mode": mode, "n": sample_count,
+		"win_rate": win_rate, "win_rate_ci95": confidence,
+		"avg_moves_left_ratio": sum_left / float(sample_count),
+		"avg_goal_completion": sum_comp / float(sample_count),
 		"goal_completion": gc,
-		"avg_shuffles": sum_shuffles / float(n),
-		"avg_est_time": sum_moves_used / float(n) * float(_cfg["seconds_per_move"]),
+		"avg_shuffles": sum_shuffles / float(sample_count),
+		"avg_est_time": sum_moves_used / float(sample_count) * float(_cfg["seconds_per_move"]),
 		"avg_attempts_to_win": (1.0 / win_rate) if wins > 0 else -1.0,
 		"stuck": stuck,
 		"booster_use": 0.0,
@@ -71,11 +73,21 @@ func compare_modes(def: LevelDef, profile_name: String, n: int) -> Dictionary:
 	return out
 
 
+func _wilson_interval(successes: int, total: int) -> Dictionary:
+	var n: float = float(maxi(1, total))
+	var z: float = 1.96
+	var p: float = float(successes) / n
+	var denominator: float = 1.0 + z * z / n
+	var center: float = (p + z * z / (2.0 * n)) / denominator
+	var margin: float = z * sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n) / denominator
+	return {"lower": clampf(center - margin, 0.0, 1.0), "upper": clampf(center + margin, 0.0, 1.0)}
+
+
 func play_game(def: LevelDef, profile: Dictionary, mode: int, player_id: int) -> Dictionary:
 	var ps: int = SeedStreams.player_seed(player_id, def.id, 0)
 	var src: TileSource = RngFactory.create(mode, SeedStreams.adaptive_seed(ps), def.colors, float(_cfg["adaptive_assist"]), _rng_cfg)
 	var e := GameEngine.new()
-	e.setup(_gen.build_board(def), src, def.moves, def.goals, SeedStreams.shuffle_seed(ps))
+	e.setup(_gen.build_board(def), src, def.moves, def.goals, SeedStreams.shuffle_seed(ps), false, def.area_unlocks)
 	var bot := RandomNumberGenerator.new()
 	bot.seed = SeedStreams.derive(ps, 0xB07)
 	var swaps: int = 0
@@ -90,12 +102,12 @@ func play_game(def: LevelDef, profile: Dictionary, mode: int, player_id: int) ->
 	var total: float = 0.0
 	var done: float = 0.0
 	var gc: Dictionary = {}
-	for k in def.goals:
-		var init: float = float(def.goals[k])
-		var d: float = init - float(e.goals[k])
+	for k in e.goal_totals:
+		var init: float = float(e.goal_totals[k])
+		var d: float = init - float(e.goals.get(k, 0))
 		total += init
 		done += d
-		gc[str(k)] = d / init
+		gc[str(k)] = d / init if init > 0.0 else 1.0
 	return {
 		"won": e.state == GameEngine.State.WON, "stuck": stuck,
 		"moves_used": def.moves - e.moves_left,
@@ -138,7 +150,7 @@ func _score(e: GameEngine, m: Dictionary) -> float:
 		for c in g["cells"]:
 			if b.is_locked(c) and e.goals.get("cage", 0) > 0:
 				s += float(sc["obstacle_adjacent"])
-			if b.get_obstacle(c) == ObstacleType.CARPET and e.goals.get("carpet", 0) > 0:
+			if b.get_underlay(c) == ObstacleType.CARPET and e.goals.get("carpet", 0) > 0:
 				s += float(sc["obstacle_adjacent"])
 			for d in GameEngine.DIRS:
 				var n: Vector2i = c + d

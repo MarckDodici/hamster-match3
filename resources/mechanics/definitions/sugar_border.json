@@ -1,0 +1,42 @@
+{
+  "id": "sugar_border",
+  "display_name": "Sugar Border",
+  "unlock_level": 26,
+  "categories": [
+    "covering",
+    "destructible"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 2,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.06,
+  "goal": true,
+  "goal_key": "sugar_border",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 2,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

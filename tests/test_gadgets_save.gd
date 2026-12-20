@@ -70,7 +70,7 @@ func run(t: TestHelper) -> void:
 	prof.player_id = 42
 	prof.wins_total = 11
 	prof.win_streak = 4
-	prof.completed[7] = {"wins": 2, "best_moves_left_ratio": 0.4, "stars": 2}
+	prof.completed[7] = {"wins": 2, "best_moves_left_ratio": 0.4, "stars": 1}
 	prof.attempts[7] = 3
 	prof.gadgets["hammer"] = 2
 	prof.unlocks.append("character:hamster_explorer")

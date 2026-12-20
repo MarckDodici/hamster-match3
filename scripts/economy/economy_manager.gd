@@ -3,14 +3,19 @@ extends RefCounted
 ## Economia free-to-play: monete, vite, ricompense giornaliere, pass stagionale, eventi, offerte facoltative.
 ## Regole: nessuna dipendenza da spesa/acquisti per difficolta' o esito; tutti i livelli giocabili senza acquisti.
 ## Le consegne (deliver_contents) sono usate anche dal PurchaseManager tramite Callable.
+## Monete alla vittoria e XP del livello giocatore dipendono dalla difficolta' del livello (preset).
 
 var _cfg: Dictionary
 var _rewards: RewardManager
+var _lvl: Dictionary
+var _gen_cfg: Dictionary
 
 
-func _init(cfg: Dictionary, rewards: RewardManager) -> void:
+func _init(cfg: Dictionary, rewards: RewardManager, lvl_cfg: Dictionary = {}, gen_cfg: Dictionary = {}) -> void:
 	_cfg = cfg
 	_rewards = rewards
+	_lvl = lvl_cfg if not lvl_cfg.is_empty() else ConfigLoader.load_dict("res://resources/configuration/player_level.json")
+	_gen_cfg = gen_cfg if not gen_cfg.is_empty() else ConfigLoader.load_dict("res://resources/configuration/level_gen.json")
 
 
 static func from_files() -> EconomyManager:
@@ -37,6 +42,22 @@ func init_profile(p: PlayerProfile) -> void:
 	if p.lives < 0:
 		p.lives = int(_cfg["lives"]["max"])
 		p.coins = int(_cfg["starting_coins"])
+
+
+# ---- livello giocatore (barra XP) ----
+## XP necessaria per passare dal livello `level` al successivo.
+func xp_needed(level: int) -> int:
+	return int(_lvl["base"]) + int(_lvl["step"]) * (level - 1)
+
+
+## {"level", "xp" (nel livello), "needed" (per il prossimo)}
+func xp_info(p: PlayerProfile) -> Dictionary:
+	var level: int = 1
+	var xp: int = p.xp
+	while xp >= xp_needed(level):
+		xp -= xp_needed(level)
+		level += 1
+	return {"level": level, "xp": xp, "needed": xp_needed(level)}
 
 
 # ---- vite ----
@@ -96,14 +117,29 @@ func on_level_end(p: PlayerProfile, outcome: Dictionary, def: LevelDef, now: flo
 		return {}
 	if outcome["won"]:
 		var rc: Dictionary = _cfg["rewards"]
-		var coins: int = int(rc["win_base"]) + roundi(def.difficulty * float(rc["difficulty_bonus"]))
+		# monete in base alla difficolta' preimpostata del livello
+		var preset_cfg: Dictionary = _gen_cfg.get("presets", {}).get(def.preset, {})
+		var coins: int
+		if preset_cfg.has("coins"):
+			coins = int(preset_cfg["coins"])
+		else:
+			coins = int(rc["win_base"]) + roundi(def.difficulty * float(rc["difficulty_bonus"]))
 		if outcome["first_time"]:
 			coins += int(rc["first_win_bonus"])
 		coins = roundi(float(coins) * coin_multiplier(now))
 		p.coins += coins
-		var xp: int = int(_cfg["season"]["xp_per_win"])
-		p.season_xp += xp
-		return {"coins": coins, "xp": xp}
+		var season_gain: int = int(_cfg["season"]["xp_per_win"])
+		p.season_xp += season_gain
+		# esperienza del livello giocatore
+		var before: Dictionary = xp_info(p)
+		var gain: int = int(_lvl["xp_by_preset"].get(def.preset, 10))
+		p.xp += gain
+		var after: Dictionary = xp_info(p)
+		var level_coins: int = (int(after["level"]) - int(before["level"])) * int(_lvl["level_coins"])
+		p.coins += level_coins
+		return {"coins": coins, "xp": gain, "season_xp": season_gain, "level_before": before["level"], "level_after": after["level"],
+			"xp_before": before["xp"], "xp_after": after["xp"], "xp_needed_before": before["needed"], "xp_needed_after": after["needed"],
+			"level_coins": level_coins}
 	consume_life(p, now)
 	return {"life_lost": true}
 

@@ -1,5 +1,17 @@
 extends ScreenBase
 
+## Icona di ogni prodotto del catalogo (una per prodotto: niente ripetizioni).
+const PRODUCT_ICONS := {"coins_small": "coins_1", "coins_medium": "coins_2", "coins_large": "coins_3", "starter_pack": "gift",
+	"plane_pack": "plane", "gadget_hammer_pack": "hammer", "gadget_set": "toolbox", "lives_refill": "heart", "season_pass_s1": "crown"}
+## Icona di ogni oggetto (booster e gadget).
+const ITEM_ICONS := {"bomb": "bomb", "rocket": "rocket", "special": "special", "plane": "plane",
+	"hammer": "hammer", "row_cleaner": "row", "col_cleaner": "col", "shuffle": "shuffle", "move": "arrows_h"}
+
+
+## Schermi larghi: piu' colonne di prodotti.
+func max_content_width() -> int:
+	return 1500
+
 
 func build() -> void:
 	add_title("Negozio")
@@ -15,7 +27,7 @@ func build() -> void:
 		var p: Dictionary = ctx.catalog.get_product(id)
 		var owned: bool = p["type"] == "permanent" and ctx.profile.owned_products.has(id)
 		var price: String = "$%.2f (demo)" % float(p["price"]["amount"]) if ctx.purchases.is_simulated() else "$%.2f" % float(p["price"]["amount"])
-		_card(grid, _kind(p["contents"]), str(p["title"]), UiText.contents(p["contents"]), "Acquistato" if owned else price, func() -> void: _buy(id), "ButtonGreen", not owned)
+		_card(grid, PRODUCT_ICONS.get(id, _kind(p["contents"])), str(p["title"]), UiText.contents(p["contents"]), "Acquistato" if owned else price, func() -> void: _buy(id), "ButtonGreen", not owned)
 	_section(box, "Con le monete")
 	var grid2 := _grid(box)
 	var shop: Dictionary = ctx.economy.coin_shop()
@@ -34,7 +46,7 @@ func _section(parent: Node, text: String) -> void:
 
 func _grid(parent: Node) -> GridContainer:
 	var g := GridContainer.new()
-	g.columns = 2
+	g.columns = 3
 	g.add_theme_constant_override("h_separation", 20)
 	g.add_theme_constant_override("v_separation", 20)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -42,18 +54,17 @@ func _grid(parent: Node) -> GridContainer:
 	return g
 
 
+## Icona in base al contenuto: primo booster o gadget, poi vite, poi monete.
 func _kind(c: Dictionary) -> String:
+	for group in ["boosters", "gadgets"]:
+		for k in c.get(group, {}):
+			if ITEM_ICONS.has(k):
+				return ITEM_ICONS[k]
 	if c.has("flags"):
-		return "star"
+		return "crown"
 	if c.get("lives", "") == "refill":
 		return "heart"
-	if c.has("gadgets"):
-		return "hammer"
-	if c.has("boosters") and c.has("coins"):
-		return "gift"
-	if c.has("boosters"):
-		return "bomb"
-	return "coin"
+	return "coins_2"
 
 
 func _card(parent: Node, kind: String, title: String, sub: String, button: String, cb: Callable, style: String, enabled: bool) -> void:

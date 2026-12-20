@@ -35,14 +35,15 @@ func run(t: TestHelper) -> void:
 	var b: BoardState = _pattern(5, 5)
 	t.eq(pm.effect_cells(b, Vector2i(2, 2), SpecialType.ROCKET_H, {}).size(), 5, "razzo H = riga")
 	t.eq(pm.effect_cells(b, Vector2i(2, 2), SpecialType.ROCKET_V, {}).size(), 5, "razzo V = colonna")
-	t.eq(pm.effect_cells(b, Vector2i(0, 0), SpecialType.BOMB, {}).size(), 9, "bomba all'angolo")
+	t.eq(pm.effect_cells(b, Vector2i(0, 0), SpecialType.BOMB, {}).size(), 4, "bomba all'angolo (3x3 ridotto)")
+	t.eq(pm.effect_cells(b, Vector2i(2, 2), SpecialType.BOMB, {}).size(), 9, "bomba al centro 3x3")
 	t.eq(pm.effect_cells(b, Vector2i(2, 2), SpecialType.FLYING, {}).size(), 6, "volante: croce + bersaglio")
 
 	# catena: razzo H colpisce una bomba
 	b.set_special(Vector2i(0, 0), SpecialType.ROCKET_H)
 	b.set_special(Vector2i(4, 0), SpecialType.BOMB)
 	var ch: Dictionary = pm.expand_chain(b, pm.effect_cells(b, Vector2i(0, 0), SpecialType.ROCKET_H, {}), {}, {Vector2i(0, 0): true})
-	t.check(ch["cells"].has(Vector2i(2, 2)), "catena: bomba attivata dal razzo")
+	t.check(ch["cells"].has(Vector2i(3, 1)), "catena: bomba attivata dal razzo")
 
 	# scambi speciali
 	var d := MatchDetector.new()

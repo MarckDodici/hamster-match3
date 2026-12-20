@@ -1,0 +1,44 @@
+{
+  "id": "cat_treats",
+  "display_name": "Cat Treats",
+  "unlock_level": 414,
+  "categories": [
+    "moving",
+    "multilayer"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "progress",
+  "hp": 3,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.24,
+  "goal": true,
+  "goal_key": "cat_treats",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    1,
+    0
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "layers_move_after_hit": true,
+  "implementation_level": "generic_runtime",
+  "move_after_stage": true,
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Tre stadi HP con spostamento; manca la variazione grafica della confezione a ogni stadio.",
+  "blocks_refill": false
+}

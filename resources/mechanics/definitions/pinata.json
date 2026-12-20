@@ -1,0 +1,44 @@
+{
+  "id": "pinata",
+  "display_name": "Pinata",
+  "unlock_level": 1422,
+  "categories": [
+    "objective",
+    "timed",
+    "multilayer"
+  ],
+  "interactions": [
+    "powerup_hit",
+    "match_adjacent"
+  ],
+  "behavior": "damage",
+  "hp": 2,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.06,
+  "goal": true,
+  "goal_key": "pinata",
+  "interaction_passthrough": false,
+  "turn_tick": true,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 2,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "open_window_turns": 1,
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

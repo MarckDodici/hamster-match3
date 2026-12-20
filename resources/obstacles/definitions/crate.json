@@ -1,0 +1,1 @@
+{"id":"crate","unlock_level":15,"difficulty_weight":0.2,"durability_min":1,"durability_max":3,"blocks_movement":true,"blocks_gravity":true,"adjacent_match_damage":true,"direct_damage":true,"layerable":false,"allow_same_cell_stack":false,"compatible_with":["carpet"],"incompatible_with":["cage","color_crate"],"preferred_regions":["boundary","gate"],"runtime_supported":true}

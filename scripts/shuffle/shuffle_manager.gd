@@ -40,6 +40,7 @@ func ensure_playable(board: BoardState, seed: int, force: bool = false) -> Dicti
 	var cells: Array[Vector2i] = []
 	var colors: Array[int] = []
 	var specials: Array[int] = []
+	var notes: Array[bool] = []
 	for y in board.rows:
 		for x in board.cols:
 			var c := Vector2i(x, y)
@@ -47,6 +48,7 @@ func ensure_playable(board: BoardState, seed: int, force: bool = false) -> Dicti
 				cells.append(c)
 				colors.append(board.get_tile(c))
 				specials.append(board.get_special(c))
+				notes.append(board.has_note(c))
 	for i in max_attempts:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed * 1000003 + i
@@ -61,9 +63,11 @@ func ensure_playable(board: BoardState, seed: int, force: bool = false) -> Dicti
 		for k in cells.size():
 			board.set_tile(cells[k], colors[perm[k]])
 			board.set_special(cells[k], specials[perm[k]])
+			board.set_note(cells[k], notes[perm[k]])
 		if not _detector.has_any_match(board) and has_valid_move(board):
 			return {"needed": true, "ok": true, "attempts": i + 1}
 	for k in cells.size():
 		board.set_tile(cells[k], colors[k])
 		board.set_special(cells[k], specials[k])
+		board.set_note(cells[k], notes[k])
 	return {"needed": true, "ok": false, "attempts": max_attempts}

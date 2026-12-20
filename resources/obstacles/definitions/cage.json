@@ -1,0 +1,1 @@
+{"id":"cage","unlock_level":80,"difficulty_weight":0.28,"durability_min":1,"durability_max":2,"blocks_movement":true,"blocks_gravity":false,"adjacent_match_damage":true,"direct_damage":true,"layerable":false,"allow_same_cell_stack":false,"compatible_with":["carpet"],"incompatible_with":["crate","color_crate"],"preferred_regions":["goal_area","interior"],"runtime_supported":true}

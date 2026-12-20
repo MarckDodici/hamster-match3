@@ -5,16 +5,16 @@ extends RefCounted
 var player_id: int = 1
 var wins_total: int = 0
 var losses_total: int = 0
-var win_streak: int = 0
+var win_streak: int = 0           # vittorie consecutive: da qui derivano bonus serie (3) e sfera dorata (10)
 var wins_since_loss: int = 0
-var golden_lost: bool = false
+var golden_lost: bool = false     # (vecchio sistema, non piu' usato)
 var highest_unlocked: int = 1
-var completed: Dictionary = {}   # level_id -> {"wins", "best_moves_left_ratio"}
+var completed: Dictionary = {}   # level_id -> {"wins", "best_moves_left_ratio", "stars" (0 o 1)}
 var attempts: Dictionary = {}    # level_id -> tentativi
-var inventory: Dictionary = {"bomb": 0, "rocket": 0, "special": 0}   # permanenti
+var inventory: Dictionary = {"bomb": 0, "rocket": 0, "special": 0, "plane": 0}   # permanenti
 var gadgets: Dictionary = {"hammer": 0, "row_cleaner": 0, "col_cleaner": 0, "shuffle": 0, "move": 0}
-var streak_items: Dictionary = {"bomb": 0, "rocket": 0, "special": 0} # bonus della serie (perduti alla sconfitta)
-var bonus_moves: int = 0
+var streak_items: Dictionary = {"bomb": 0, "rocket": 0, "special": 0, "plane": 0} # (vecchio sistema, non piu' assegnato)
+var bonus_moves: int = 0                # (vecchio sistema, non piu' assegnato)
 var unlocks: Array = []
 var assist: float = 0.0
 var stats := PerformanceStats.new()
@@ -24,7 +24,8 @@ var lives: int = -1              # -1 = profilo nuovo, da inizializzare con Econ
 var lives_ts: float = 0.0
 var daily_last_day: int = -1
 var daily_streak: int = 0
-var season_xp: int = 0
+var season_xp: int = 0           # punti del pass stagionale
+var xp: int = 0                  # esperienza del livello giocatore
 var claimed_tiers: Array = []    # "free:3", "premium:3"
 var owned_products: Array = []   # prodotti permanenti / flag
 var transactions: Array = []     # registro acquisti
@@ -40,7 +41,7 @@ func to_dict() -> Dictionary:
 		"inventory": inventory.duplicate(), "gadgets": gadgets.duplicate(), "streak_items": streak_items.duplicate(),
 		"bonus_moves": bonus_moves, "unlocks": unlocks.duplicate(), "assist": assist, "stats": stats.to_dict(),
 		"coins": coins, "lives": lives, "lives_ts": lives_ts, "daily_last_day": daily_last_day,
-		"daily_streak": daily_streak, "season_xp": season_xp, "claimed_tiers": claimed_tiers.duplicate(),
+		"daily_streak": daily_streak, "season_xp": season_xp, "xp": xp, "claimed_tiers": claimed_tiers.duplicate(),
 		"owned_products": owned_products.duplicate(), "transactions": transactions.duplicate(true),
 		"purchase_seq": purchase_seq, "offer_last_shown": offer_last_shown, "settings": settings.duplicate()}
 
@@ -56,7 +57,8 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.highest_unlocked = int(d.get("highest_unlocked", 1))
 	var comp: Dictionary = d.get("completed", {})
 	for k in comp:
-		p.completed[int(k)] = {"wins": int(comp[k]["wins"]), "best_moves_left_ratio": float(comp[k]["best_moves_left_ratio"]), "stars": int(comp[k].get("stars", 0))}
+		# una sola stella per livello: i salvataggi con 2 o 3 stelle vengono ridotti a 1
+		p.completed[int(k)] = {"wins": int(comp[k]["wins"]), "best_moves_left_ratio": float(comp[k]["best_moves_left_ratio"]), "stars": mini(1, int(comp[k].get("stars", 0)))}
 	var att: Dictionary = d.get("attempts", {})
 	for k in att:
 		p.attempts[int(k)] = int(att[k])
@@ -76,6 +78,7 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 	p.daily_last_day = int(d.get("daily_last_day", -1))
 	p.daily_streak = int(d.get("daily_streak", 0))
 	p.season_xp = int(d.get("season_xp", 0))
+	p.xp = int(d.get("xp", 0))
 	for c in d.get("claimed_tiers", []):
 		p.claimed_tiers.append(str(c))
 	for o in d.get("owned_products", []):

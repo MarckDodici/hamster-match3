@@ -1,0 +1,49 @@
+{
+  "id": "cat_house",
+  "display_name": "Cat House",
+  "unlock_level": 390,
+  "categories": [
+    "generator",
+    "objective"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "generator",
+  "hp": 3,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 1.24,
+  "goal": false,
+  "goal_key": "cat_house",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 3,
+  "max_generations": 1,
+  "outputs": [
+    {
+      "kind": "mechanic",
+      "id": "kitten",
+      "hp": 1,
+      "count": 1
+    }
+  ],
+  "on_destroy": {},
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Genera un kitten-obiettivo dopo un match adiacente; il trasferimento automatico tra cucce non è ancora implementato.",
+  "blocks_refill": false
+}

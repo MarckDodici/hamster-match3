@@ -1,0 +1,51 @@
+{
+  "id": "cooking_pot",
+  "display_name": "Cooking Pot",
+  "unlock_level": 702,
+  "categories": [
+    "generator",
+    "environment"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "charge",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": false,
+  "goal_key": "cooking_pot",
+  "interaction_passthrough": false,
+  "turn_tick": true,
+  "propagates": false,
+  "expand_when_no_clear": false,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 2,
+  "progress_required": 1,
+  "max_generations": 5,
+  "outputs": [
+    {
+      "kind": "mechanic",
+      "id": "steam",
+      "hp": 2,
+      "count": 1
+    }
+  ],
+  "on_destroy": {
+    "type": "spawn_outputs"
+  },
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "implementation_level": "generic_runtime",
+  "fidelity_status": "simplified",
+  "fidelity_notes": "Produce vapore alla distruzione; manca la produzione continua per turno e la logica completa di spegnimento.",
+  "blocks_refill": false
+}

@@ -1,0 +1,47 @@
+{
+  "id": "jelly_package",
+  "display_name": "Jelly Package",
+  "unlock_level": 1134,
+  "categories": [
+    "destructible",
+    "expansive"
+  ],
+  "interactions": [
+    "match_adjacent",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.88,
+  "goal": true,
+  "goal_key": "jelly_package",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": true,
+  "expand_when_no_clear": true,
+  "move_on_turn": false,
+  "move_direction": [
+    0,
+    1
+  ],
+  "charge_required": 1,
+  "progress_required": 1,
+  "max_generations": 0,
+  "outputs": [],
+  "on_destroy": {
+    "type": "spread",
+    "id": "jelly"
+  },
+  "notes": "Generic data-driven runtime behavior; specialized visual/audio presentation can be supplied by the game.",
+  "spread_as": "jelly_package",
+  "implementation_level": "generic_runtime",
+  "max_spread": 5,
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "blocks_refill": false
+}

@@ -1,0 +1,36 @@
+{
+  "id": "jelly",
+  "display_name": "Jelly",
+  "unlock_level": 1110,
+  "categories": [
+    "covering",
+    "expansive"
+  ],
+  "interactions": [
+    "match_on_cell",
+    "powerup_hit"
+  ],
+  "behavior": "damage",
+  "hp": 1,
+  "blocks_movement": false,
+  "locks_tile": false,
+  "blocks_gravity": false,
+  "layerable": true,
+  "runtime_supported": true,
+  "difficulty_weight": 0.8,
+  "goal": false,
+  "goal_key": "jelly",
+  "interaction_passthrough": false,
+  "turn_tick": false,
+  "propagates": true,
+  "spread_as": "jelly",
+  "move_on_turn": false,
+  "outputs": [],
+  "on_destroy": {},
+  "implementation_level": "generic_runtime",
+  "max_spread": 5,
+  "fidelity_status": "generic",
+  "fidelity_notes": "Comportamento gestito dal runtime comune secondo gli eventi e i parametri dichiarati.",
+  "match_tile_clears": true,
+  "blocks_refill": false
+}
