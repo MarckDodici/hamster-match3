@@ -9,6 +9,11 @@ func max_content_width() -> int:
 	return 1500
 
 
+## Nessuno scorrimento: il pulsante per continuare e' sempre visibile.
+func wrap_in_scroll() -> bool:
+	return false
+
+
 func build() -> void:
 	var def: LevelDef = args["def"]
 	var econ: Dictionary = args["econ"]
@@ -28,14 +33,18 @@ func build() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(left)
-	var star := IconView.new("star", 220.0)
+	var star := IconView.new("star", 170.0)
 	star.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	star.pivot_offset = Vector2(110, 110)
+	star.pivot_offset = Vector2(85, 85)
 	left.add_child(star)
 	var gained: bool = int(out.get("stars_gained", 0)) > 0
-	var plus: Label = add_label("+1" if gained else "Stella gia' ottenuta", 64 if gained else 34, true, left)
-	UiKit.outline(plus, 64 if gained else 34, Color("#ffd23f"), Color("#3b2410"), 10)
+	var plus: Label = add_label("+1" if gained else "Stella gia' ottenuta", 56 if gained else 32, true, left)
+	UiKit.outline(plus, 56 if gained else 32, Color("#ffd23f"), Color("#3b2410"), 10)
 	var tot: Label = add_label("Stelle totali: %d" % ctx.total_stars(), 34, true, left)
+	var nxt: Button = add_button("AVANTI", func() -> void: go("level_map"), left, "ButtonGreen")
+	nxt.custom_minimum_size = Vector2(0, 120)
+	var menu: Button = add_button("Menu", func() -> void: go("main_menu"), left, "ButtonBlue")
+	menu.custom_minimum_size = Vector2(0, 90)
 	if is_inside_tree():
 		star.scale = Vector2.ZERO
 		var tw := create_tween()
@@ -72,15 +81,6 @@ func build() -> void:
 	sp.setup(ctx)
 	right.add_child(sp)
 
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 20)
-	content.add_child(btns)
-	var nxt: Button = add_button("AVANTI", func() -> void: go("level_map"), btns, "ButtonGreen")
-	nxt.custom_minimum_size = Vector2(0, 120)
-	nxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var menu: Button = add_button("Menu", func() -> void: go("main_menu"), btns, "ButtonBlue")
-	menu.custom_minimum_size = Vector2(0, 120)
-	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if is_inside_tree():
 		_confetti()
 

@@ -1,7 +1,7 @@
 {
   "id": "chess_piece",
   "display_name": "Chess Piece",
-  "unlock_level": 510,
+  "unlock_level": 1779,
   "categories": [
     "multilayer",
     "destructible"

@@ -13,7 +13,7 @@
   "behavior": "damage",
   "hp": 1,
   "difficulty_weight": 1.2,
-  "unlock_level": 1,
+  "unlock_level": 1041,
   "blocks_movement": false,
   "locks_tile": false,
   "blocks_gravity": false,

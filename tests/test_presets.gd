@@ -15,6 +15,8 @@ func run(t: TestHelper) -> void:
 	var counts: Dictionary = {"normal": 0, "hard": 0, "very_hard": 0, "super_hard": 0}
 	var deterministic: bool = true
 	var super_pairs: int = 0
+	var run: int = 0
+	var max_run: int = 0
 	var prev: String = ""
 	for id in range(11, 3011):
 		var p: String = DifficultyPreset.of(cfg, id)
@@ -23,13 +25,47 @@ func run(t: TestHelper) -> void:
 		counts[p] += 1
 		if p == DifficultyPreset.SUPER_HARD and prev == DifficultyPreset.SUPER_HARD:
 			super_pairs += 1
+		run = run + 1 if p != DifficultyPreset.NORMAL else 0
+		max_run = maxi(max_run, run)
 		prev = p
 	t.check(deterministic, "difficolta': assegnazione deterministica")
 	t.eq(super_pairs, 0, "difficolta': mai due super difficili di fila")
-	t.check(counts["normal"] > 1300 and counts["normal"] < 1900, "difficolta': frequenza normale circa 55%")
-	t.check(counts["hard"] > 650 and counts["hard"] < 1050, "difficolta': frequenza difficile circa 28%")
-	t.check(counts["very_hard"] > 200 and counts["very_hard"] < 520, "difficolta': frequenza molto difficile circa 12%")
-	t.check(counts["super_hard"] > 60 and counts["super_hard"] < 260, "difficolta': frequenza super difficile circa 5%")
+	t.check(max_run <= 2, "difficolta': dopo due livelli impegnativi ne arriva uno normale (respiro)")
+	t.check(counts["normal"] > 1600 and counts["normal"] < 2300, "difficolta': normali la maggioranza")
+	t.check(counts["hard"] > 450 and counts["hard"] < 900, "difficolta': difficili presenti")
+	t.check(counts["very_hard"] > 150 and counts["very_hard"] < 500, "difficolta': molto difficili presenti")
+	t.check(counts["super_hard"] > 40 and counts["super_hard"] < 200, "difficolta': super difficili rare")
+	t.check(DifficultyPreset.of(cfg, 20) != DifficultyPreset.VERY_HARD and DifficultyPreset.of(cfg, 20) != DifficultyPreset.SUPER_HARD, "difficolta': le classi piu' dure si sbloccano gradualmente")
+
+	# la classe mostrata e' quella misurata dal generatore e coincide con quella del livello
+	var classes_match: bool = true
+	for id in range(1, 301):
+		var dd: LevelDef = gen.generate(id)
+		if dd.preset != dd.difficulty_class or not DifficultyPreset.ORDER.has(dd.preset):
+			classes_match = false
+	t.check(classes_match, "difficolta': preset = classe di difficolta' del livello")
+
+	# tutte le 85 meccaniche compaiono, dalle piu' facili (livelli bassi) alle piu' difficili (livelli alti)
+	var reg := MechanicDefinitionRegistry.new()
+	var first: Dictionary = {}
+	for id in range(1, 2600):
+		for m in gen.generate(id).mechanics:
+			if not first.has(str(m["id"])):
+				first[str(m["id"])] = id
+	var ids: Array = cfg["mechanic_generation"]["pool"]
+	var all_seen: bool = true
+	for mid in ids:
+		if not first.has(str(mid)):
+			all_seen = false
+	t.check(all_seen and ids.size() == 85, "meccaniche: tutte le 85 compaiono nei livelli generati")
+	var by_weight: Array = ids.duplicate()
+	by_weight.sort_custom(func(a: String, b: String) -> bool: return float(reg.get_definition(a).get("difficulty_weight", 1.0)) < float(reg.get_definition(b).get("difficulty_weight", 1.0)))
+	var easy_avg: float = 0.0
+	var hard_avg: float = 0.0
+	for k in 10:
+		easy_avg += float(first.get(str(by_weight[k]), 0)) / 10.0
+		hard_avg += float(first.get(str(by_weight[by_weight.size() - 1 - k]), 0)) / 10.0
+	t.check(easy_avg < hard_avg, "meccaniche: le piu' facili appaiono prima delle piu' difficili")
 
 	# livelli: preset presente, mosse sensate, stessa definizione a ogni generazione
 	var same: bool = true

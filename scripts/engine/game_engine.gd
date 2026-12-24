@@ -424,7 +424,7 @@ func _ensure_playable(events: Array) -> void:
 	var r: Dictionary = _shuffle.ensure_playable(board, _shuffle_seed + shuffle_count)
 	if r["needed"]:
 		shuffle_count += 1
-		events.append({"type": "shuffle", "ok": r["ok"], "tiles": board.tiles.duplicate()})
+		events.append({"type": "shuffle", "ok": r["ok"], "attempts": r["attempts"], "tiles": board.tiles.duplicate()})
 
 
 func _finish_turn(events: Array) -> void:

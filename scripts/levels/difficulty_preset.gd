@@ -30,16 +30,35 @@ static func _pick(weights: Dictionary, r: float) -> String:
 	return NORMAL
 
 
-## Difficolta' del livello. I primi livelli sono sempre normali; mai due "super" di fila.
-static func of(cfg: Dictionary, level_id: int) -> String:
+## Classe "grezza" del livello (sorteggio con sblocco graduale, senza regole di ritmo).
+static func _raw(cfg: Dictionary, level_id: int) -> String:
 	var p: Dictionary = cfg["presets"]
-	var free: int = int(p["free_levels"])
-	if level_id <= free:
+	if level_id <= int(p["free_levels"]):
 		return NORMAL
-	var s: String = _pick(p["weights"], _roll(cfg, level_id))
-	if s == SUPER_HARD and level_id - 1 > free and _pick(p["weights"], _roll(cfg, level_id - 1)) == SUPER_HARD:
+	return _allowed(p, _pick(p["weights"], _roll(cfg, level_id)), level_id)
+
+
+## Difficolta' del livello: sorteggio deterministico dal numero del livello (uguale per tutti).
+## Come farebbe un progettista umano: i primi livelli sono normali, le classi difficili si sbloccano
+## gradualmente (from_level), dopo due livelli impegnativi di fila ne arriva uno normale (respiro)
+## e non ci sono mai due "super" di fila.
+static func of(cfg: Dictionary, level_id: int) -> String:
+	var s: String = _raw(cfg, level_id)
+	if s == NORMAL:
+		return NORMAL
+	if level_id >= 3 and _raw(cfg, level_id - 1) != NORMAL and _raw(cfg, level_id - 2) != NORMAL:
+		return NORMAL
+	if s == SUPER_HARD and _raw(cfg, level_id - 1) == SUPER_HARD:
 		return VERY_HARD
 	return s
+
+
+## Se la classe non e' ancora sbloccata a questo livello, scala a quella piu' facile disponibile.
+static func _allowed(p: Dictionary, s: String, level_id: int) -> String:
+	var i: int = ORDER.find(s)
+	while i > 0 and level_id < int(p.get(ORDER[i], {}).get("from_level", 0)):
+		i -= 1
+	return ORDER[i]
 
 
 static func info(cfg: Dictionary, preset: String) -> Dictionary:

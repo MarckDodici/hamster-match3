@@ -27,6 +27,10 @@ static func is_valid(board: BoardState, a: Vector2i, b: Vector2i, detector: Matc
 	if ta == tb:
 		return false
 	board.swap_tiles(a, b)
-	var r: bool = detector.has_any_match(board)
+	# controllo locale (solo le due celle scambiate): molto piu' veloce della scansione dell'intera griglia;
+	# se sembra un match lo si conferma con la scansione completa (regole identiche a prima)
+	var r: bool = MatchDetector.would_match(board, a, board.get_tile(a)) or MatchDetector.would_match(board, b, board.get_tile(b))
+	if r:
+		r = detector.has_any_match(board)
 	board.swap_tiles(a, b)
 	return r

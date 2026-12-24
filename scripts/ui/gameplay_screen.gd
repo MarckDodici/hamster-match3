@@ -78,6 +78,7 @@ func build() -> void:
 	root.add_child(arc)
 	board_view = BoardView.new()
 	arc.add_child(board_view)
+	board_view.gate_cells = ctx.session.def.special.get("gate_cells", [])
 	board_view.attach(engine, ctx)
 	board_view.swipe_requested.connect(_on_swipe)
 	board_view.cell_tapped.connect(_on_cell)
@@ -95,6 +96,29 @@ func build() -> void:
 		bar.add_child(b)
 		_gadget_buttons[g] = b
 	_refresh()
+
+
+## Se c'e' un'area bloccata spiega come si apre (finche' non si sta usando un gadget).
+func _update_area_hint() -> void:
+	if _gadget != "":
+		return
+	_hint.text = ""
+	var locked: bool = false
+	for y in engine.board.rows:
+		for x in engine.board.cols:
+			if engine.board.is_region_locked(Vector2i(x, y)):
+				locked = true
+	if not locked:
+		return
+	var trig: Dictionary = {}
+	for area in ctx.session.def.area_unlocks:
+		trig = area.get("trigger", {})
+		break
+	if str(trig.get("type", "")) == "obstacle_goal":
+		var kind: String = str(trig.get("kind", "crate"))
+		_hint.text = "Area bloccata: elimina %s (%d rimaste) per aprirla" % [UiText.OBSTACLE_NAMES.get(kind, kind).to_lower(), int(engine.goals.get(kind, 0))]
+	else:
+		_hint.text = "Area bloccata: completa l'obiettivo per aprirla"
 
 
 func _prices() -> Dictionary:
@@ -119,6 +143,7 @@ func _refresh() -> void:
 		var l: Label = add_label("OK" if done else "%d" % int(engine.goals[k]), 34, true, item)
 		UiKit.outline(l, 34, Color("#8cf59a") if done else Color.WHITE, Color("#3b2410"), 6)
 		_goal_box.add_child(item)
+	_update_area_hint()
 	for g in _gadget_buttons:
 		var n: int = ctx.gadgets.count(ctx.profile, g)
 		# posseduto: "x2"; altrimenti il prezzo in monete
@@ -200,8 +225,8 @@ func _cancel_gadget() -> void:
 	_gadget_first = Vector2i(-1, -1)
 	board_view.tap_mode = false
 	board_view.clear_selection()
-	_hint.text = ""
 	_cancel_btn.visible = false
+	_update_area_hint()
 
 
 func _on_cell(c: Vector2i) -> void:

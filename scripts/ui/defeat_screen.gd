@@ -5,6 +5,11 @@ func max_content_width() -> int:
 	return 1300
 
 
+## Nessuno scorrimento: RIPROVA e' sempre visibile.
+func wrap_in_scroll() -> bool:
+	return false
+
+
 func build() -> void:
 	var def: LevelDef = args["def"]
 	var rw: Dictionary = args["outcome"]["reward"]
@@ -20,7 +25,7 @@ func build() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
 	var mascot := TileView.new()
-	mascot.custom_minimum_size = Vector2(240, 240)
+	mascot.custom_minimum_size = Vector2(190, 190)
 	mascot.set_tile(3, 0)
 	left.add_child(mascot)
 	var right := VBoxContainer.new()
@@ -47,7 +52,7 @@ func build() -> void:
 		if ctx.economy.can_start_level(ctx.profile, ctx.now()):
 			go("level_map")
 		else:
-			say("Nessuna vita: attendi il recupero o ricaricale nel negozio."), null, "ButtonGreen")
+			say("Nessuna vita: attendi il recupero o ricaricale nel negozio."), right, "ButtonGreen")
 	again.custom_minimum_size = Vector2(0, 120)
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 20)

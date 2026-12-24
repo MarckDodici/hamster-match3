@@ -286,24 +286,63 @@ func _all_cells(board: BoardState) -> Array:
 	return cells
 
 
-## Bersaglio del volante: 1) ostacoli necessari al livello, 2) tessere dei colori obiettivo,
-## 3) qualsiasi altra tessera (con rng: casuale; senza: la prima). exclude = celle gia' colpite o prenotate.
+static var _goal_keys: Dictionary = {}
+
+
+static func _mechanic_goal_key(id: String) -> String:
+	if _goal_keys.is_empty():
+		var reg := MechanicDefinitionRegistry.new()
+		for did in reg.available_at(1000000):
+			_goal_keys[str(did)] = str(reg.get_definition(str(did)).get("goal_key", did))
+	return str(_goal_keys.get(id, id))
+
+
+## Quanto una cella conviene come bersaglio del volante:
+## 2 = contiene un ostacolo (o una meccanica) ancora necessario per completare il livello,
+## 1 = tessera di un colore obiettivo, 0 = qualsiasi altra tessera.
+func target_tier(board: BoardState, c: Vector2i, goals: Dictionary) -> int:
+	for layer in board.get_obstacle_layers(c):
+		var key: String
+		if layer.has("id"):
+			key = _mechanic_goal_key(str(layer["id"]))
+		else:
+			key = ObstacleType.name_of(int(layer.get("type", 0)))
+		if int(goals.get(key, 0)) > 0:
+			return 2
+	var t: int = board.get_tile(c)
+	if t >= 0 and int(goals.get(t, 0)) > 0:
+		return 1
+	return 0
+
+
+## Bersaglio del volante, in ordine di priorita':
+## 1) ostacoli necessari per completare il livello, 2) tessere dei colori obiettivo,
+## 3) qualsiasi altra tessera (quando non resta nulla di necessario; con rng casuale, senza la prima).
+## exclude = celle gia' colpite o prenotate da altri volanti.
 func _flying_target(board: BoardState, exclude: Dictionary, goals: Dictionary, rng: RandomNumberGenerator = null) -> Vector2i:
-	for y in board.rows:
-		for x in board.cols:
-			var oc := Vector2i(x, y)
-			if not exclude.has(oc) and board.is_blocked(oc) and goals.get(ObstacleType.name_of(board.get_obstacle(oc)), 0) > 0:
-				return oc
+	var best_obstacle := Vector2i(-1, -1)
+	var best_color := Vector2i(-1, -1)
 	var others: Array = []
 	for y in board.rows:
 		for x in board.cols:
 			var c := Vector2i(x, y)
-			var t: int = board.get_tile(c)
-			if exclude.has(c) or t == BoardState.EMPTY:
+			if exclude.has(c) or not board.is_active(c):
 				continue
-			if goals.get(t, 0) > 0:
-				return c
-			others.append(c)
+			var tier: int = target_tier(board, c, goals)
+			if tier == 2:
+				if best_obstacle.x < 0:
+					best_obstacle = c
+			elif board.get_tile(c) == BoardState.EMPTY:
+				continue
+			elif tier == 1:
+				if best_color.x < 0:
+					best_color = c
+			else:
+				others.append(c)
+	if best_obstacle.x >= 0:
+		return best_obstacle
+	if best_color.x >= 0:
+		return best_color
 	if others.is_empty():
 		return Vector2i(-1, -1)
 	if rng != null:

@@ -33,6 +33,9 @@ func _ready() -> void:
 	ctx.audio = audio
 	ctx.apply_settings()
 	add_child(DragScroll.new()) # scorrimento a trascinamento anche sopra pulsanti e riquadri
+	# chiusura/indietro del sistema: non si esce subito, si chiede conferma
+	get_tree().set_auto_accept_quit(false)
+	get_tree().quit_on_go_back = false
 	go("main_menu")
 
 
@@ -57,5 +60,30 @@ func go(screen: String, a: Dictionary = {}) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _current_name != "main_menu" and _current_name != "gameplay" and ctx != null:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back_or_quit()
+
+
+## Indietro/chiusura: chiude la finestra aperta, torna al menu, o (dal menu) chiede conferma prima di uscire.
+func _back_or_quit() -> void:
+	if ctx == null or not (_current is ScreenBase):
+		get_tree().quit()
+		return
+	var screen: ScreenBase = _current as ScreenBase
+	if screen.has_open_overlay():
+		screen.close_overlay()
+		return
+	if _current_name == "gameplay":
+		screen.call("_pause")
+	elif _current_name == "main_menu":
+		_ask_quit(screen)
+	else:
 		go("main_menu")
+
+
+func _ask_quit(screen: ScreenBase) -> void:
+	screen.show_overlay("Uscire dal gioco?", "I tuoi progressi sono salvati.", [
+		["ESCI", func() -> void:
+			ctx.persist()
+			get_tree().quit()],
+		["Resta", screen.close_overlay]])

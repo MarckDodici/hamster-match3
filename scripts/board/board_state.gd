@@ -70,6 +70,11 @@ func is_active(c: Vector2i) -> bool:
 	return in_bounds(c) and active[_idx(c)] == 1 and unlocked[_idx(c)] == 1
 
 
+## Cella presente nella forma ma ancora in un'area bloccata (non giocabile finche' non si sblocca).
+func is_region_locked(c: Vector2i) -> bool:
+	return in_bounds(c) and active[_idx(c)] == 1 and unlocked[_idx(c)] == 0
+
+
 func set_active(c: Vector2i, value: bool) -> void:
 	if in_bounds(c):
 		active[_idx(c)] = 1 if value else 0

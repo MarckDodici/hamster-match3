@@ -19,7 +19,7 @@
   "goal": true,
   "goal_key": "pool_ball",
   "difficulty_weight": 1.4,
-  "unlock_level": 1000,
+  "unlock_level": 1400,
   "runtime_supported": true,
   "implementation_level": "generic_runtime",
   "match_tile_clears": false,

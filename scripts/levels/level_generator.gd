@@ -71,11 +71,15 @@ func _generate(level_id: int, candidate_index: int) -> LevelDef:
 	var d: float = clampf(_diff.difficulty(level_id) + rng.randf_range(-1.0, 1.0) * float(_cfg["jitter"]), 0.0, 1.0)
 	if _diff.is_relief(level_id):
 		d = minf(d, 0.3)
+	# la difficolta' di ogni livello e' scelta in modo deterministico (uguale per tutti) ma alternata:
+	# normale/difficile/molto difficile/super difficile; il punteggio di difficolta' cade nella fascia della classe
+	if not _diff.is_relief(level_id):
+		var target_class: String = DifficultyPreset.of(_cfg, level_id)
+		var band: Dictionary = _cfg.get("difficulty_classes", {}).get(target_class, {})
+		if not band.is_empty():
+			d = lerpf(float(band["score_min"]), float(band["score_max"]), rng.randf())
 	if difficulty_override >= 0.0:
 		d = clampf(difficulty_override, 0.0, 1.0)
-	# difficolta' preimpostata (deterministica, uguale per tutti): scala mosse, ostacoli e obiettivi
-	var preset: String = DifficultyPreset.NORMAL if _diff.is_relief(level_id) else DifficultyPreset.of(_cfg, level_id)
-	var pm: Dictionary = DifficultyPreset.info(_cfg, preset)
 
 	var pool: Array = _cfg["shape_pools"][tier]
 	var shape: String = str(pool[rng.randi_range(0, pool.size() - 1)])
@@ -99,7 +103,6 @@ func _generate(level_id: int, candidate_index: int) -> LevelDef:
 	def.shape = shape
 	def.shape_rows = rows_data
 	def.tier = tier
-	def.preset = preset
 	def.difficulty = d
 	def.special = {"relief": _diff.is_relief(level_id), "candidate": candidate_index}
 	def.colors = roundi(lerpf(float(_cfg["colors"][0]), float(_cfg["colors"][1]), d))
@@ -113,6 +116,9 @@ func _generate(level_id: int, candidate_index: int) -> LevelDef:
 	def.special["gate_cell"] = [gate_pos.x, gate_pos.y] if gate_pos.x >= 0 else []
 	def.special["gate_cells"] = region_plan.get("gate_cells", [])
 
+	# zona giocabile piccola (forma stretta o area bloccata): pochi colori, altrimenti non esistono tris possibili
+	var playable: int = cells - int(region_plan["locked_cells"].size())
+	def.colors = mini(def.colors, maxi(4, int(float(playable) * 0.75 / 5.0)))
 	var k: int = clampi(roundi(lerpf(1.0, float(_cfg["goal_colors_max"]), d)), 1, mini(int(_cfg["goal_colors_max"]), def.colors))
 	var palette: Array = []
 	for c in def.colors:
@@ -122,21 +128,22 @@ func _generate(level_id: int, candidate_index: int) -> LevelDef:
 		var tmp: int = palette[i]
 		palette[i] = palette[j]
 		palette[j] = tmp
-	var total: int = roundi(cells * lerpf(float(_cfg["goal_ratio"][0]), float(_cfg["goal_ratio"][1]), d) * float(pm["goals"]))
+	var total: int = roundi(cells * lerpf(float(_cfg["goal_ratio"][0]), float(_cfg["goal_ratio"][1]), d))
 	var per: int = maxi(3, int(total / k))
 	for i in k:
 		def.goals[palette[i]] = per
 	var tpm: float = lerpf(float(_cfg["tiles_per_move"][0]), float(_cfg["tiles_per_move"][1]), d)
 	def.moves = ceili(float(per * k) / tpm) + roundi(lerpf(float(_cfg["move_slack"][0]), float(_cfg["move_slack"][1]), d))
-	_add_obstacles(def, rng, d, cells, float(pm["obstacles"]))
+	_add_obstacles(def, rng, d, cells)
 	_add_advanced_mechanics(def, rng)
 	_add_catalog_mechanics(def, rng)
-	# meno mosse: riduzione globale e moltiplicatore della difficolta'
-	def.moves = maxi(int(_cfg["presets"]["min_moves"]), roundi(float(def.moves) * float(_cfg["presets"]["moves_global_mult"]) * float(pm["moves"])))
+	_ensure_playable_area(def)
+	# meno mosse: riduzione globale richiesta (-20%)
+	def.moves = maxi(int(_cfg["presets"]["min_moves"]), roundi(float(def.moves) * float(_cfg["presets"]["moves_global_mult"])))
 	def.difficulty_metrics = _difficulty_analyzer.analyze(def)
 	var measured: float = float(def.difficulty_metrics.get("score", d))
 	def.difficulty_class = _difficulty_analyzer.classify(maxf(d, measured))
-	def.difficulty_class = preset # la difficolta' mostrata al giocatore e' quella preimpostata
+	def.preset = def.difficulty_class # la difficolta' mostrata al giocatore e' quella misurata
 	return def
 
 
@@ -182,30 +189,58 @@ func _add_advanced_mechanics(def: LevelDef, rng: RandomNumberGenerator) -> void:
 	]
 
 
+## Meccaniche del catalogo (85): le piu' facili compaiono ai livelli bassi, le piu' difficili ai livelli alti.
+## Come farebbe un progettista umano: ogni nuova meccanica viene presentata da sola, in pochi pezzi, nei primi
+## livelli dopo il suo sblocco; poi ricompare con probabilita' crescente e in gruppi piu' grandi, raggruppata
+## in un blocco, una fascia o una cornice (ObstaclePlacement) e mai sparsa a caso.
 func _add_catalog_mechanics(def: LevelDef, rng: RandomNumberGenerator) -> void:
 	var cfg: Dictionary = _cfg.get("mechanic_generation", {})
-	if not bool(cfg.get("enabled", false)) or def.id < int(cfg.get("min_level", 1500)):
+	if not bool(cfg.get("enabled", false)) or def.id < int(cfg.get("min_level", 30)) or _diff.is_relief(def.id):
 		return
-	if rng.randf() >= float(cfg.get("chance", 0.1)):
-		return
-	var pool: Array = cfg.get("pool", [])
-	var eligible: Array = []
-	for id_value in pool:
+	var unlocked: Array = []
+	for id_value in cfg.get("pool", []):
 		var id: String = str(id_value)
 		var definition: Dictionary = _mechanic_registry.get_definition(id)
 		if not definition.is_empty() and bool(definition.get("runtime_supported", false)) and def.id >= int(definition.get("unlock_level", 1)):
-			eligible.append(id)
-	if eligible.is_empty():
+			unlocked.append(id)
+	if unlocked.is_empty():
 		return
+	unlocked.sort_custom(func(a: String, b: String) -> bool:
+		var ua: int = int(_mechanic_registry.get_definition(a).get("unlock_level", 1))
+		var ub: int = int(_mechanic_registry.get_definition(b).get("unlock_level", 1))
+		return ua < ub or (ua == ub and a < b))
+	# presentazione: nei primi livelli dopo lo sblocco la nuova meccanica compare sempre, da sola e in pochi pezzi
+	var intro: String = ""
+	var intro_levels: int = int(cfg.get("intro_levels", 2))
+	for id in unlocked:
+		var ul: int = int(_mechanic_registry.get_definition(id).get("unlock_level", 1))
+		if def.id >= ul and def.id < ul + intro_levels:
+			intro = id
+	var chosen: String = intro
+	var count: int
+	if chosen != "":
+		count = 2 + (def.id % maxi(1, intro_levels))
+	else:
+		var ch: Array = cfg.get("chance", [0.15, 0.4])
+		var chance: float = lerpf(float(ch[0]), float(ch[1]), clampf(float(def.id) / 2000.0, 0.0, 1.0))
+		if rng.randf() >= chance:
+			return
+		var window: int = mini(int(cfg.get("recent_window", 8)), unlocked.size())
+		if rng.randf() < float(cfg.get("recent_bias", 0.6)):
+			chosen = unlocked[unlocked.size() - 1 - rng.randi_range(0, window - 1)]
+		else:
+			chosen = unlocked[rng.randi_range(0, unlocked.size() - 1)]
+		var cr: Array = cfg.get("count", [1, 6])
+		count = clampi(int(cr[0]) + roundi(float(int(cr[1]) - int(cr[0])) * def.difficulty) + rng.randi_range(0, 1), int(cr[0]), int(cr[1]))
 	var occupied: Dictionary = {}
 	for obstacle in def.obstacles:
 		var pos: Array = obstacle.get("cell", [])
 		if pos.size() >= 2:
 			occupied[Vector2i(int(pos[0]), int(pos[1]))] = true
 	for mechanic in def.mechanics:
-		var pos: Array = mechanic.get("cell", [])
-		if pos.size() >= 2:
-			occupied[Vector2i(int(pos[0]), int(pos[1]))] = true
+		var pos2: Array = mechanic.get("cell", [])
+		if pos2.size() >= 2:
+			occupied[Vector2i(int(pos2[0]), int(pos2[1]))] = true
 	for portal in def.portal_links:
 		for endpoint in [portal.get("from", []), portal.get("to", [])]:
 			if endpoint.size() >= 2:
@@ -218,21 +253,71 @@ func _add_catalog_mechanics(def: LevelDef, rng: RandomNumberGenerator) -> void:
 				candidates.append(cell)
 	if candidates.is_empty():
 		return
-	var count: int = mini(candidates.size(), maxi(1, int(cfg.get("max_count", 1))))
+	# non riempire il tabellone: ostacoli + meccaniche entro un limite
+	var budget: int = int(float(candidates.size() + occupied.size()) * float(cfg.get("max_fraction", 0.15))) - def.mechanics.size()
+	count = mini(count, maxi(1, budget))
+	count = mini(count, candidates.size())
+	var ordered: Array = ObstaclePlacement.order(candidates, def.shape_rows, Vector2i(-1, -1), def.difficulty, rng)
+	var definition2: Dictionary = _mechanic_registry.get_definition(chosen)
+	var hp: int = int(definition2.get("hp", 1))
 	for i in count:
-		var selected: int = rng.randi_range(0, candidates.size() - 1)
-		var cell: Vector2i = candidates.pop_at(selected)
-		var id: String = str(eligible[rng.randi_range(0, eligible.size() - 1)])
-		var definition: Dictionary = _mechanic_registry.get_definition(id)
-		var hp: int = int(definition.get("hp", 1))
-		var effort: int = hp * maxi(1, int(definition.get("progress_required", definition.get("charge_required", 1))))
+		var cell: Vector2i = ordered[i]
 		var initial_state: Dictionary = {}
-		if id in ["colored_boxes", "color_lock", "lava_lamp", "jam_jars"]:
+		if chosen in ["colored_boxes", "color_lock", "lava_lamp", "jam_jars"]:
 			initial_state["color"] = rng.randi_range(0, maxi(0, def.colors - 1))
-		def.mechanics.append({"cell": [cell.x, cell.y], "id": id, "hp": hp, "state": initial_state})
-		if bool(definition.get("goal", false)):
-			def.goals[str(definition.get("goal_key", id))] = int(def.goals.get(str(definition.get("goal_key", id)), 0)) + 1
+		def.mechanics.append({"cell": [cell.x, cell.y], "id": chosen, "hp": hp, "state": initial_state})
+		if bool(definition2.get("goal", false)):
+			var gk: String = str(definition2.get("goal_key", chosen))
+			def.goals[gk] = int(def.goals.get(gk, 0)) + 1
 		def.moves += ceili(float(hp) * float(cfg.get("moves_per_hp", 0.45)))
+	def.special["intro_mechanic"] = intro
+
+
+## Zona giocabile minima: tolti gli ostacoli/meccaniche in eccesso finche' restano abbastanza celle libere
+## (altrimenti i colori non bastano a formare tris e la partita si blocca).
+func _ensure_playable_area(def: LevelDef) -> void:
+	var need: int = maxi(14, def.colors * 4)
+	while _movable_estimate(def) < need:
+		var removed: bool = false
+		if not def.mechanics.is_empty():
+			var m: Dictionary = def.mechanics.pop_back()
+			var gk: String = str(_mechanic_registry.get_definition(str(m["id"])).get("goal_key", m["id"]))
+			if def.goals.has(gk):
+				def.goals[gk] = int(def.goals[gk]) - 1
+				if int(def.goals[gk]) <= 0:
+					def.goals.erase(gk)
+			removed = true
+		else:
+			for i in range(def.obstacles.size() - 1, -1, -1):
+				var o: Dictionary = def.obstacles[i]
+				if str(o.get("role", "")) == "area_gate" or str(o["kind"]) == "carpet":
+					continue
+				def.obstacles.remove_at(i)
+				var k: String = str(o["kind"])
+				if def.goals.has(k):
+					def.goals[k] = int(def.goals[k]) - 1
+					if int(def.goals[k]) <= 0:
+						def.goals.erase(k)
+				removed = true
+				break
+		if not removed:
+			return
+	if def.goals.is_empty():
+		def.goals[0] = 8
+
+
+## Celle libere all'inizio: forma - area bloccata - ostacoli e meccaniche che occupano la cella.
+func _movable_estimate(def: LevelDef) -> int:
+	var cells: int = 0
+	for r in def.shape_rows:
+		cells += String(r).count("#")
+	cells -= def.special.get("locked_cells", []).size()
+	for o in def.obstacles:
+		if str(o["kind"]) != "carpet":
+			cells -= 1
+	cells -= def.mechanics.size()
+	return cells
+
 
 ## Griglia iniziale identica per tutti (solo LevelSeed), senza match e con almeno una mossa.
 func build_board(def: LevelDef) -> BoardState:
@@ -302,11 +387,11 @@ func _add_obstacles(def: LevelDef, rng: RandomNumberGenerator, d: float, cells: 
 			var p := Vector2i(x, y)
 			if def.shape_rows[y][x] == "#" and not locked.has(p) and not used.has(p):
 				positions.append(p)
-	for i in range(positions.size() - 1, 0, -1):
-		var j2: int = rng.randi_range(0, i)
-		var tmp2: Vector2i = positions[i]
-		positions[i] = positions[j2]
-		positions[j2] = tmp2
+	# posizionamento "da progettista": barriera davanti al punto di sblocco, altrimenti blocco, fascia, cornice, simmetria o scacchiera
+	positions = ObstaclePlacement.order(positions, def.shape_rows, gate, d, rng)
+	if gate.x >= 0 and eligible.has("crate"):
+		eligible.erase("crate")
+		eligible.push_front("crate")
 	var idx: int = 0
 	var hp_sum: int = 0
 	var share: int = maxi(1, int(total / n_kinds))

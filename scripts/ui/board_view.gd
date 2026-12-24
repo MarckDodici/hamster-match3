@@ -26,6 +26,12 @@ var _press_cell := Vector2i(-1, -1)
 var _press_pos := Vector2.ZERO
 var _selected := Vector2i(-1, -1)
 var _resync_pending: bool = false
+var gate_cells: Array = []        # punti di sblocco dell'area bloccata ([[x, y], ...])
+var _shadow_cells: Dictionary = {} # celle appena sbloccate: l'ombra svanisce
+var shadow_alpha: float = 0.0:
+	set(v):
+		shadow_alpha = v
+		queue_redraw()
 
 
 func _init() -> void:
@@ -229,6 +235,7 @@ func _draw() -> void:
 				var center: Vector2 = cell_center(portal_cell)
 				draw_arc(center, cell_px * 0.34, 0.0, TAU, 32, Color("#bd83ff"), maxf(2.0, cell_px * 0.055), true)
 				draw_arc(center, cell_px * 0.23, 0.0, TAU, 32, Color("#f4d7ff"), maxf(1.0, cell_px * 0.025), true)
+	_draw_locked_areas(b)
 	if _selected.x >= 0:
 		draw_rect(Rect2(cell_pos(_selected), Vector2(cell_px, cell_px)), Color("#ffd23f"), false, 6.0)
 
@@ -323,12 +330,15 @@ func play(events: Array) -> void:
 			await _anim_spawn(ev["spawns"])
 		elif t == "shuffle":
 			await _anim_shuffle()
+		elif t == "area_unlock":
+			await _anim_area_unlock(ev)
 		i += 1
 	if _resync_pending or _needs_sync():
 		sync()
 	else:
 		_normalize()
 	_resync_pending = false
+	queue_redraw()
 	busy = false
 
 
@@ -422,7 +432,7 @@ func _anim_clear(cells: Array) -> void:
 		gone.append(v)
 		tw.tween_property(v, "scale", Vector2.ZERO, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.tween_property(v, "modulate:a", 0.0, 0.18)
-		if k % step == 0:
+		if k % step == 0 and k < 36: # al massimo ~12 piccole esplosioni per volta: meno nodi, caduta piu' fluida
 			_burst(cell_center(c), TileView.PALETTE[maxi(0, v.color_idx) % TileView.PALETTE.size()], 6)
 		k += 1
 	await _finish(tw, gone.size())
@@ -567,3 +577,48 @@ func _burst(pos: Vector2, color: Color, amount: int = 10, speed: float = 220.0) 
 	_fx.add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+## Ombra sulle aree ancora da sbloccare: si vede che esistono, che sono chiuse (lucchetto) e dove si apre il
+## passaggio (cornice dorata sul punto di sblocco). All'apertura l'ombra svanisce.
+func _draw_locked_areas(b: BoardState) -> void:
+	var locked: Array = []
+	for y in b.rows:
+		for x in b.cols:
+			var c := Vector2i(x, y)
+			if b.is_region_locked(c):
+				locked.append(c)
+	var shade := Color(0.05, 0.04, 0.14, 0.62)
+	for c in locked:
+		var r := Rect2(cell_pos(c) + Vector2(2, 2), Vector2(cell_px - 4, cell_px - 4))
+		draw_rect(r, shade)
+		draw_line(r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x, 0), Color(1, 1, 1, 0.07), 2.0)
+		draw_line(r.position + Vector2(r.size.x * 0.5, r.size.y), r.position + Vector2(r.size.x, r.size.y * 0.5), Color(1, 1, 1, 0.07), 2.0)
+	if shadow_alpha > 0.0:
+		for key in _shadow_cells.keys():
+			var c2: Vector2i = key
+			draw_rect(Rect2(cell_pos(c2) + Vector2(2, 2), Vector2(cell_px - 4, cell_px - 4)), Color(shade.r, shade.g, shade.b, shade.a * shadow_alpha))
+	if locked.is_empty():
+		return
+	var center := Vector2.ZERO
+	for c in locked:
+		center += cell_center(c)
+	center /= float(locked.size())
+	IconView.draw_icon(self, "lock", center, minf(cell_px * 1.3, cell_px * 0.5 * float(locked.size())))
+	for g in gate_cells:
+		var gc := Vector2i(int(g[0]), int(g[1]))
+		if b.is_active(gc):
+			draw_rect(Rect2(cell_pos(gc) + Vector2(3, 3), Vector2(cell_px - 6, cell_px - 6)), Color("#ffd23f"), false, maxf(4.0, cell_px * 0.07))
+
+
+func _anim_area_unlock(ev: Dictionary) -> void:
+	ctx.play("special")
+	ctx.haptic(40)
+	_shadow_cells.clear()
+	for c in ev.get("cells", []):
+		_shadow_cells[c] = true
+	shadow_alpha = 1.0
+	var tw := create_tween()
+	tw.tween_property(self, "shadow_alpha", 0.0, 0.7)
+	await tw.finished
+	_shadow_cells.clear()

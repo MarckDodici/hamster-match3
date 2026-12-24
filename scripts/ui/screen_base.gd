@@ -272,6 +272,10 @@ func _fit_overlay(sc: ScrollContainer, box: Control) -> void:
 	sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, avail)
 
 
+func has_open_overlay() -> bool:
+	return _overlay != null
+
+
 func close_overlay() -> void:
 	if _overlay != null:
 		_overlay.queue_free()

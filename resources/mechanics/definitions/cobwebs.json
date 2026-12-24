@@ -1,7 +1,7 @@
 {
   "id": "cobwebs",
   "display_name": "Cobwebs",
-  "unlock_level": 101,
+  "unlock_level": 220,
   "categories": [
     "blocking",
     "destructible"

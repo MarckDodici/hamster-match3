@@ -1,7 +1,7 @@
 {
   "id": "surprise_box",
   "display_name": "Surprise Box",
-  "unlock_level": 1806,
+  "unlock_level": 725,
   "categories": [
     "generator",
     "destructible"

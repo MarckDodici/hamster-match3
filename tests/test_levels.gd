@@ -52,5 +52,13 @@ func run(t: TestHelper) -> void:
 					for o in d2.obstacles:
 						if o["kind"] == k:
 							n += 1
+					for m in d2.mechanics:
+						if str(m["id"]) == k or str(_mech_goal_key(m["id"])) == k:
+							n += 1
 					t.eq(d2.goals[k], n, "obiettivo ostacolo = ostacoli piazzati")
 	t.check(with_obstacles > 20, "ostacoli presenti nei livelli")
+
+
+func _mech_goal_key(id: String) -> String:
+	var reg := MechanicDefinitionRegistry.new()
+	return str(reg.get_definition(id).get("goal_key", id))

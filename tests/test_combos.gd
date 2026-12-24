@@ -124,3 +124,19 @@ func run(t: TestHelper) -> void:
 			at = e["cell"]
 			break
 	t.eq(at, Vector2i(1, 0), "spostamento libero: l'effetto parte dalla destinazione")
+
+	# il volante punta prima agli ostacoli necessari, poi alle tessere dei colori obiettivo, poi al resto
+	var pt: BoardState = _pattern(7, 7)
+	pt.set_obstacle(Vector2i(5, 5), ObstacleType.CRATE, 1)
+	pt.set_special(Vector2i(0, 0), SpecialType.FLYING)
+	var goals_both: Dictionary = {"crate": 1, 2: 6}
+	var first: Vector2i = pm._flying_target(pt, {Vector2i(0, 0): true}, goals_both)
+	t.eq(first, Vector2i(5, 5), "volante: prima l'ostacolo necessario al livello")
+	var only_color: Vector2i = pm._flying_target(pt, {Vector2i(0, 0): true}, {2: 6})
+	t.eq(pt.get_tile(only_color), 2, "volante: poi le tessere del colore obiettivo")
+	var none_needed: Vector2i = pm._flying_target(pt, {Vector2i(0, 0): true}, {})
+	t.check(none_needed.x >= 0, "volante: senza obiettivi colpisce comunque una tessera")
+	var used: Dictionary = {Vector2i(0, 0): true, Vector2i(5, 5): true}
+	var second: Vector2i = pm._flying_target(pt, used, goals_both)
+	t.eq(pt.get_tile(second), 2, "volante: finiti gli ostacoli passa alle tessere obiettivo")
+	t.check(pm.target_tier(pt, Vector2i(5, 5), goals_both) == 2 and pm.target_tier(pt, second, goals_both) == 1, "volante: priorita' ostacolo > colore")

@@ -1,7 +1,7 @@
 {
   "id": "pink_wall",
   "display_name": "Pink Wall",
-  "unlock_level": 1,
+  "unlock_level": 1800,
   "categories": [
     "blocking",
     "indestructible"
